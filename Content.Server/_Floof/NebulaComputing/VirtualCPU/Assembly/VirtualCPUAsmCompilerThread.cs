@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Util;
 using Content.Shared._Floof.NebulaComputing.Compilers;
+using Robust.Shared.Utility;
 using ThreadState = System.Threading.ThreadState;
 
 
@@ -62,13 +63,36 @@ public sealed class VirtualCpuAsmCompilerThread
     /// <summary>
     ///     Enqueues a compiler job. The callback will be invoked on the game thread.
     /// </summary>
-    public void EnqueueJob(EntityUid ent, string source, CompilerBase compiler, Action<AssemblerJob> callback)
+    public void EnqueueJob(EntityUid ent, string source, CompilerBase compiler, Action<AssemblerJob> callback, CancellationTokenSource? cts = null)
     {
+        if (cts == null)
+            cts = new();
+
         lock (_jobs)
         {
             // Cancel all pending jobs on this entity
-            _jobs.RemoveAll(it => it.Entity == ent);
-            _jobs.Add(new(ent, source, compiler, callback));
+            var safeToRun = true;
+            for (var i = _jobs.Count - 1; i >= 0; i--)
+            {
+                var job = _jobs[i];
+                if (job.Entity != ent)
+                    continue;
+
+                // Sanity check - instances should be different
+                if (job.Compiler == compiler)
+                {
+                    _log.Error($"Attempted to re-use a compiler instance that was already in use while compiling for entity {ent}.");
+                    safeToRun = false;
+                    break;
+                }
+
+                job.Cts.CancelAsync();
+                _jobs.RemoveSwap(i);
+            }
+
+            var newJob = new AssemblerJob(ent, source, compiler, cts, callback);
+            if (safeToRun)
+                _jobs.Add(newJob);
         }
     }
 
@@ -104,6 +128,10 @@ public sealed class VirtualCpuAsmCompilerThread
         {
             return; // Finish gracefully
         }
+        catch (Exception e)
+        {
+            _log.Error($"Caught critical exception while processing assembly: {e}");
+        }
     }
 
     private bool ProcessStep()
@@ -118,10 +146,15 @@ public sealed class VirtualCpuAsmCompilerThread
             {
                 // This is... kinda bad? We do this to limit the maximum amount of time a single compilation can take.
                 // It does lead to us spawning new virtual threads though. Wonder if there's a better way.
-                var cts = new CancellationTokenSource();
+                var cts = job.Cts;
                 var task = Task.Run(() => job.Compiler.Compile(job.Source, cts.Token), cts.Token);
+
+                // Wait for the first time
                 if (!task.IsCompleted)
                     task.Wait(MaxTimeToCompile);
+                // Cancel if still not completed
+                if (!task.IsCompleted)
+                    cts.Cancel();
 
                 #pragma warning disable RA0004
                 job.Result = task.IsCompletedSuccessfully
@@ -137,9 +170,12 @@ public sealed class VirtualCpuAsmCompilerThread
             catch (ThreadInterruptedException) { throw; }
             catch (Exception e)
             {
-                _log.Error($"Caught exception while processing step for {job.Entity}: {e.Message}\n{e.StackTrace}");
-                // Long sleep to avoid spamming the logs too much in case of repeated errors
+                _log.Error($"Caught exception while processing assembly for {job.Entity}: {e.Message}\n{e.StackTrace}");
+                // Long sleep to avoid spamming the logs too much in case of repeated errors. Try-catch avoids crash on cancellation.
                 Thread.Sleep(5000);
+
+                lock (_finishedJobs)
+                    _finishedJobs.Add(job);
             }
         }
 
@@ -151,11 +187,13 @@ public sealed class VirtualCpuAsmCompilerThread
         EntityUid ent,
         string source,
         CompilerBase compiler,
+        CancellationTokenSource cts,
         Action<AssemblerJob> callback)
     {
         public EntityUid Entity => ent;
         public string Source => source;
         public CompilerBase Compiler => compiler;
+        public CancellationTokenSource Cts => cts;
         internal Action<AssemblerJob> Callback => callback;
 
         public CompilationResult? Result;

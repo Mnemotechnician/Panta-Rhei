@@ -170,7 +170,8 @@ public sealed partial class HardwareProgrammerSystem : EntitySystem
         var runAfterUpload = args.RunAfterUpload;
         WriteLog(ent, $"[I] Compiling... {args.Code.Length} chars. {(runAfterUpload ? "Will run the code afterwards." : "")}");
 
-        _asmCompilerThread.EnqueueJob(ent.Owner, args.Code, language.Compiler, job =>
+        var compiler = language.Compiler.New(); // Need to make a new instance cause they are shared here
+        _asmCompilerThread.EnqueueJob(ent.Owner, args.Code, compiler, job =>
         {
             ent.Comp.IsCompiling = false;
             if (TerminatingOrDeleted(ent))

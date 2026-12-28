@@ -1,6 +1,6 @@
 - type: latheRecipe
-  id: ComputerCPUBasic
-  result: ComputerCPUBasic
+  id: ComputerCpuBasic
+  result: ComputerCpuBasic
   categories: [Parts]
   completetime: 3
   materials:

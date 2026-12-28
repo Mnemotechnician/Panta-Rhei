@@ -8,7 +8,7 @@
   tier: 2
   cost: 5000
   recipeUnlocks:
-  - ComputerCPUBasic
+  - ComputerCpuBasic
   - ComputerMemoryBasic
   - ComputerHardDiskBasic
   - ComputerProgrammer

@@ -33,6 +33,11 @@ public abstract partial class CompilerBase
     public abstract void Reset();
 
     /// <summary>
+    ///     Creates a copy of this compiler. The copy will be of the same class, but will NOT contain any data from the original.
+    /// </summary>
+    public abstract CompilerBase New();
+
+    /// <summary>
     ///     Registers an error in the compiler's error list.
     /// </summary>
     public abstract void Error(string message, int addr = -1);

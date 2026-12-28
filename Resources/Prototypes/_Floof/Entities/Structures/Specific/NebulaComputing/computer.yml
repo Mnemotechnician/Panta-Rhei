@@ -1,7 +1,7 @@
 - type: entity
   id: ComputerProgrammableBase
   parent: BaseComputer
-  name: computer case
+  name: computer frame
   description: A computer case with a built-in monitor and input panel. Requires computer parts to function.
   abstract: true
   components:
@@ -94,7 +94,7 @@
     node: computer
   - type: ContainerFill
     containers:
-      cpu: [ComputerCPUBasic]
+      cpu: [ComputerCpuBasic]
       memory: [ComputerMemoryBasic]
       storage: [ComputerHardDiskBasic]
   # Powered

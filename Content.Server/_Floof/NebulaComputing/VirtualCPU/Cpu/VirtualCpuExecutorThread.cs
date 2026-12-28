@@ -94,9 +94,10 @@ public sealed class VirtualCpuExecutorThread
             }
             catch (Exception e)
             {
-                _log.Error($"Caught exception while processing step: {e.Message}\n{e.StackTrace}");
-                // Long sleep to avoid spamming the logs too much in case of repeated errors
-                Thread.Sleep(5000);
+                _log.Error($"Caught exception while processing CPUs: {e.Message}\n{e.StackTrace}");
+                // Long sleep to avoid spamming the logs too much in case of repeated errors. Try-catch avoids crash on cancellation.
+                try { Thread.Sleep(5000); }
+                catch (ThreadInterruptedException) { return; }
             }
         }
     }

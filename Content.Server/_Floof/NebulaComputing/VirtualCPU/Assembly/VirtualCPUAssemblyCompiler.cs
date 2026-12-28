@@ -84,6 +84,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
 
     /// <summary>Address at which the next written value will appear. </summary>
     private int CurrentAddress => _output.Count;
+    private bool EndReached => _pos >= _input.Length;
     private string? _startSectionName;
     private Section? CurrentSection = null;
 
@@ -100,9 +101,16 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
     /// </summary>
     public List<int>? Output;
 
+
+    public override CompilerBase New()
+    {
+        return new VirtualCpuAssemblyCompiler();
+    }
+
     public override void Reset()
     {
-        _input = default!;
+        _input = string.Empty;
+        _ct = CancellationToken.None;
         _pos = 0;
         _output.Clear();
         _errors.Clear();
@@ -120,6 +128,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
     {
         Reset();
         _input = input;
+        _ct = ct;
 
         // Read the input and parse it
         while (_pos < _input.Length)
@@ -183,7 +192,13 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
     {
         YieldOrAbortIfNecessary();
 
-        if (Match(".section")) {
+        SkipWS();
+        if (EndReached) {
+            // May be a trailing newline or something that was skipped in SkipWS. This is fine.
+            return;
+        }
+
+        if (Match(".section", false)) {
             if (Identifier() is not { } name) {
                 Error("Expected a section name");
                 name = "ERROR";
@@ -216,12 +231,12 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
             Write((int) IS.SectionBoundary);
 
             return;
-        } else if (Match(".start")) {
+        } else if (Match(".start", false)) {
             var name = Identifier();
             _startSectionName = name;
             EndOfStatement();
             return;
-        } else if (Match(";")) {
+        } else if (Match(";", false)) {
             return;
         }
 

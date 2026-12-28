@@ -19,7 +19,7 @@
 
 # CPU
 - type: entity
-  id: ComputerCPUBasic
+  id: ComputerCpuBasic
   parent: ComputerComponentBase
   name: basic CPU
   description: A central processing unit.
