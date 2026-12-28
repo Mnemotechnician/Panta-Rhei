@@ -1,3 +1,4 @@
+using Content.Shared._Floof.NebulaComputing.VirtualCPU;
 namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 
 using IS = InstructionSet;

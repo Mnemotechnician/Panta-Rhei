@@ -1,6 +1,7 @@
 using System.Text;
 using System.Threading;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
+using Content.Shared._Floof.NebulaComputing.VirtualCPU;
 using Content.Shared._Floof.NebulaComputing.Compilers;
 
 namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;

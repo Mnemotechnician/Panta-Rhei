@@ -3,7 +3,20 @@
     xmlns:controls="clr-namespace:Content.Client._Floof.NebulaComputing.UI">
 
     <ScrollContainer HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="False">
-        <BoxContainer Orientation="Vertical" HorizontalExpand="True">
+        <BoxContainer Orientation="Vertical" HorizontalExpand="True" Margin="8" SeparationOverride="4" MinHeight="300" MinWidth="300">
+            <Label Text="{Loc 'programmable-computer-info-header-hardware'}" StyleClasses="LabelHeading"/>
+            <RichTextLabel Name="CpuLabel" Margin="5,0"/>
+            <RichTextLabel Name="MemoryLabel" Margin="5,0"/>
+            <RichTextLabel Name="StorageLabel" Margin="5,0"/>
+
+            <Label Text="{Loc 'programmable-computer-info-header-program'}" StyleClasses="LabelHeading"/>
+            <RichTextLabel Name="ProgramLabel" Margin="5,0"/>
+
+            <!-- Misc info -->
+            <Control MinHeight="80"/>
+            <Label Text="{Loc 'programmable-computer-info-header-explanation'}" StyleClasses="LabelHeading"/>
+
+            <Button Name="GuidebookButton" Text="{Loc 'programmable-computer-button-guidebook'}" HorizontalAlignment="Left" Margin="5"/>
             <RichTextLabel Text="This is a programmable computer, a cutting edge technology developed by Nanotrasen." Margin="5"/>
             <RichTextLabel Text="It only runs the program currently loaded into its memory. To write and upload a program, use a hardware programmer on the computer." Margin="5" />
         </BoxContainer>

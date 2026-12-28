@@ -6,7 +6,7 @@
     MinHeight="300"
     MinWidth="400">
 
-    <BoxContainer Orientation="Vertical" HorizontalExpand="True">
+    <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True">
         <PanelContainer>
             <PanelContainer.PanelOverride>
                 <graphics:StyleBoxFlat BackgroundColor="#202023"/>
@@ -22,14 +22,15 @@
             </BoxContainer>
         </PanelContainer>
 
-        <PanelContainer>
+        <PanelContainer VerticalExpand="True">
             <PanelContainer.PanelOverride>
                 <graphics:StyleBoxFlat BackgroundColor="#202023"/>
             </PanelContainer.PanelOverride>
 
-            <TabContainer Name="TabSelector">
+            <TabContainer Name="TabSelector" VerticalExpand="True">
                 <ui:ConsoleOutputTab Name="Console" Access="Public"/>
                 <ui:InfoTab Name="Info" Access="Public"/>
+                <ui:DebuggerTab Name="Debugger" Access="Public"/>
             </TabContainer>
         </PanelContainer>
     </BoxContainer>

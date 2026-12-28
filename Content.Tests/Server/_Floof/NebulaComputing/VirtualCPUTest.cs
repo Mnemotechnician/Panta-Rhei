@@ -1,4 +1,5 @@
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
+using Content.Shared._Floof.NebulaComputing.VirtualCPU;
 using NUnit.Framework;
 using static Content.Tests.Server._Floof.NebulaComputing.VirtualCpuTestUtil;
 

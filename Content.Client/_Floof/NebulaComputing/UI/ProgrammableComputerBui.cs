@@ -20,6 +20,8 @@ public sealed class ProgrammableComputerBui : BoundUserInterface
         {
             Window = this.CreateWindow<ProgrammableComputerWindow>();
             Window.OnAction += OnAction;
+            Window.OnClearConsoleRequested += OnClearConsole;
+            Window.OnDebuggerDumpRequested += OnDebuggerDump;
         }
 
         Window.Open();
@@ -32,7 +34,16 @@ public sealed class ProgrammableComputerBui : BoundUserInterface
 
         Window.Populate(pcState);
         Window.Console.Populate(pcState);
+        Window.Info.Populate(pcState.Info);
+
+        if (pcState.Debugger is { } debugger)
+            Window.Debugger.PopulateDebugger(debugger);
     }
 
     private void OnAction(PcActionRequest.Action action) => SendMessage(new PcActionRequest { Act = action });
+
+    private void OnClearConsole() => SendMessage(new PcClearConsoleRequest());
+
+    private void OnDebuggerDump(uint address, uint size) =>
+        SendMessage(new PcDebuggerRequest { Address = address, Size = size });
 }

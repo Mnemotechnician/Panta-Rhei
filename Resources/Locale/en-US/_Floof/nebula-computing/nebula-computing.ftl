@@ -4,7 +4,28 @@ programmable-computer-trademark = Nebula Computing™
 programmable-computer-button-reset = Reset
 programmable-computer-button-run = Run
 programmable-computer-button-restart = Restart
+programmable-computer-button-clear-console = Clear console
+programmable-computer-button-guidebook = Open guidebook
 programmable-computer-label-output = Output:
+
+# Info tab
+programmable-computer-info-header-hardware = Hardware
+programmable-computer-info-header-program = Installed program
+programmable-computer-info-header-explanation = Explanation
+programmable-computer-info-cpu = CPU: {$rate} instructions/sec, stack size {$stack} cells
+programmable-computer-info-memory = RAM: {$capacity} cells
+programmable-computer-info-storage = Storage: {$capacity} cells
+programmable-computer-info-program-none = No program is loaded.
+programmable-computer-info-program-loaded = Entry point {$entry}, {$size} cells
+
+# Debugger tab
+programmable-computer-debugger-label-address = Address and size:
+programmable-computer-debugger-address-placeholder = 0x00000000
+programmable-computer-debugger-size-placeholder = 8 to 256
+programmable-computer-debugger-button-dump = Dump memory
+programmable-computer-debugger-invalid-address = Invalid address or size.
+programmable-computer-debugger-no-dump = No data yet. Enter an address and press "Dump memory".
+programmable-computer-debugger-out-of-range = Address is outside of RAM (total {$total} cells).
 
 programmable-computer-error-no-cpu = {THE($uid)} has no CPU to run on.
 programmable-computer-error-bad-cpu = {THE($uid)} has an incompatible CPU.

@@ -1,6 +1,7 @@
 using Content.Server._Floof.NebulaComputing.Components;
 using Content.Shared._Floof.NebulaComputing.UI;
 using Content.Shared._Floof.NebulaComputing.UI.Events;
+using Content.Shared._Floof.NebulaComputing.VirtualCPU;
 using Content.Shared.Popups;
 using Content.Shared.UserInterface;
 
@@ -20,6 +21,8 @@ public sealed partial class ProgrammableComputerHostSystem
         subs =>
         {
             subs.Event<PcActionRequest>(OnActionRequest);
+            subs.Event<PcClearConsoleRequest>(OnClearConsoleRequest);
+            subs.Event<PcDebuggerRequest>(OnDebuggerRequest);
         });
     }
 
@@ -35,16 +38,28 @@ public sealed partial class ProgrammableComputerHostSystem
 
             host.NextBuiUpdate = _timing.CurTime + UiUpdateInterval;
 
-            var executor = host.Cpu?.Comp.Executor;
-            var isRunning = executor?.Halted == false && _executorThread.IsRunning(executor);
-            var state = new ProgrammableComputerBuiState(
-                isRunning,
-                host.IoProvider?.GetConsoleOutput() ?? new(0));
-
+            var state = MakeUiState(host);
             _ui.SetUiState((ent, ui), ProgrammableComputerUiKey.Key, state);
         }
 
         query.Dispose();
+    }
+
+    private ProgrammableComputerBuiState MakeUiState(ProgrammableComputerHostComponent host, DebuggerSnapshot? debugger = null)
+    {
+        var executor = host.Cpu?.Comp.Executor;
+        var isRunning = executor?.Halted == false && _executorThread.IsRunning(executor);
+
+        var info = new ProgrammableComputerInfoState(
+            host.Cpu?.Comp.InstructionRate ?? 0,
+            host.Cpu?.Comp.StackSize ?? 0,
+            host.Memory?.Comp.Capacity ?? 0,
+            host.Storage?.Comp.Capacity ?? 0,
+            host.ProgramLoaded,
+            host.Cpu?.Comp.EntryPoint ?? 0,
+            host.ProgramSize);
+
+        return new(isRunning, host.IoProvider?.GetConsoleOutput() ?? new(0), info, debugger);
     }
 
     private void OnUIOpenAttempt(Entity<ProgrammableComputerHostComponent> ent, ref ActivatableUIOpenAttemptEvent args)
@@ -81,6 +96,46 @@ public sealed partial class ProgrammableComputerHostSystem
 
                 break;
         }
+    }
+
+    private void OnClearConsoleRequest(Entity<ProgrammableComputerHostComponent> ent, ref PcClearConsoleRequest args)
+    {
+        ent.Comp.IoProvider?.ClearConsoleOutput();
+        _ui.SetUiState(ent.Owner, ProgrammableComputerUiKey.Key, MakeUiState(ent.Comp));
+    }
+
+    private void OnDebuggerRequest(Entity<ProgrammableComputerHostComponent> ent, ref PcDebuggerRequest args)
+    {
+        var snapshotSize = Math.Clamp(args.Size, 8, PcDebuggerRequest.MaxSize);
+        var snapshot = BuildDebuggerSnapshot(ent.Comp, args.Address, snapshotSize);
+        _ui.SetUiState(ent.Owner, ProgrammableComputerUiKey.Key, MakeUiState(ent.Comp, snapshot));
+    }
+
+    /// <summary>
+    ///     Builds a snapshot of the memory (starting at the given address) and registers.
+    /// </summary>
+    private static DebuggerSnapshot BuildDebuggerSnapshot(ProgrammableComputerHostComponent host, uint memoryAddress, uint memorySize)
+    {
+        var memory = host.MemoryData;
+        var total = memory?.Length ?? 0;
+
+        var cells = Array.Empty<int>();
+        if (memory is not null && memoryAddress < (uint) memory.Length)
+        {
+            var count = (int) Math.Min(memorySize, (uint) memory.Length - memoryAddress);
+            cells = new int[count];
+            for (var i = 0; i < count; i++)
+                cells[i] = memory[memoryAddress + (uint) i].Int32;
+        }
+
+        var registers = new uint[(int) CpuRegister.Count];
+        if (host.Cpu?.Comp.Executor is { } executor)
+        {
+            for (var i = 0; i < registers.Length && i < executor.Registers.Length; i++)
+                registers[i] = executor.Registers[i].UInt32;
+        }
+
+        return new(memoryAddress, total, cells, registers);
     }
 
     /// <summary>

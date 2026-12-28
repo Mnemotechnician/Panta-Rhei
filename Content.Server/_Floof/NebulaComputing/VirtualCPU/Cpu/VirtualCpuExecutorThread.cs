@@ -89,10 +89,7 @@ public sealed class VirtualCpuExecutorThread
                     Thread.Sleep((int) (TickDuration - stopwatch.ElapsedMilliseconds));
                 }
             }
-            catch (ThreadInterruptedException)
-            {
-                return; // Cancellation requested
-            }
+            catch (ThreadInterruptedException) { return; } // Cancellation requested
             catch (Exception e)
             {
                 // Throwing an error here would crash the server. Gracefully exit instead.
@@ -119,7 +116,8 @@ public sealed class VirtualCpuExecutorThread
                 continue;
 
             // TODO if Reset() is called in the middle, we may get fucked
-            cpu.ProcessTicks(cpu.InstructionRate);
+            var toExecute = cpu.InstructionRate * 1000 / TickDuration; // Adjust for tick duration
+            cpu.ProcessTicks((int) toExecute);
         }
     }
 }

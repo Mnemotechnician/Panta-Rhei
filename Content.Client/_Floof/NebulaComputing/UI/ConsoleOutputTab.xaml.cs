@@ -16,6 +16,8 @@ public sealed partial class ConsoleOutputTab : Control
 {
     [Dependency] private readonly IResourceCache _cache = default!;
 
+    public event Action? OnClearRequested;
+
     public int Columns = 80;
     public int Rows = 40;
     public CircularQueue<string> ProcessedOutput { get; private set; } = new(0);
@@ -33,6 +35,8 @@ public sealed partial class ConsoleOutputTab : Control
 
         Output.MinWidth = Columns * cw;
         Output.MinHeight = Rows * lh;
+
+        ClearButton.OnPressed += _ => OnClearRequested?.Invoke();
     }
 
     public void Populate(ProgrammableComputerBuiState msg)

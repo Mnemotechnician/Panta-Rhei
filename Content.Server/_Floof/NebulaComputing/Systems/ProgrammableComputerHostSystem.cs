@@ -171,7 +171,11 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
         var firstRun = !ent.Comp.SetupDone;
 
         if (resetNonPersistent || firstRun || memory is null)
+        {
             memory = new CpuMemoryCell[ent.Comp.Memory.Value.Comp.Capacity];
+            ent.Comp.ProgramLoaded = false;
+            ent.Comp.ProgramSize = 0;
+        }
 
         ent.Comp.IoProvider ??= new VirtualCpuEcsIoProvider(ent, this, _timing);
 
@@ -242,6 +246,8 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
         executor.Reset(entryPoint);
         executor.Halted = true;
         cpu.EntryPoint = entryPoint;
+        ent.Comp.ProgramLoaded = true;
+        ent.Comp.ProgramSize = code.Length;
 
         error = null;
         return true;

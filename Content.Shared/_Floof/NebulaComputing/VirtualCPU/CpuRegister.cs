@@ -1,4 +1,4 @@
-namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
+namespace Content.Shared._Floof.NebulaComputing.VirtualCPU;
 
 
 /// <summary>

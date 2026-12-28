@@ -13,9 +13,23 @@ public sealed class ProgrammableComputerBuiState : BoundUserInterfaceState
     public bool IsRunning;
     public CircularQueue<char> ConsoleOutput;
 
-    public ProgrammableComputerBuiState(bool isRunning, CircularQueue<char> consoleOutput)
+    public ProgrammableComputerInfoState Info;
+
+    /// <summary>
+    ///     Non-null only in states sent directly in response to a debugger request. Periodic state updates
+    ///     leave this null so the debugger tab keeps showing the last requested dump.
+    /// </summary>
+    public DebuggerSnapshot? Debugger;
+
+    public ProgrammableComputerBuiState(
+        bool isRunning,
+        CircularQueue<char> consoleOutput,
+        ProgrammableComputerInfoState info,
+        DebuggerSnapshot? debugger = null)
     {
         IsRunning = isRunning;
         ConsoleOutput = consoleOutput;
+        Info = info;
+        Debugger = debugger;
     }
 }

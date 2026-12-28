@@ -30,6 +30,18 @@ public sealed partial class ProgrammableComputerHostComponent : Component
     [NonSerialized, ViewVariables]
     public VirtualCpuEcsIoProvider? IoProvider;
 
+    /// <summary>
+    ///     Whether a program has been uploaded into RAM.
+    /// </summary>
+    [NonSerialized, ViewVariables]
+    public bool ProgramLoaded;
+
+    /// <summary>
+    ///     Size of the loaded program, in memory cells.
+    /// </summary>
+    [NonSerialized, ViewVariables]
+    public int ProgramSize;
+
     // Shorthands
     [ViewVariables]
     public CpuMemoryCell[]? MemoryData => Memory?.Comp.RandomAccessData;

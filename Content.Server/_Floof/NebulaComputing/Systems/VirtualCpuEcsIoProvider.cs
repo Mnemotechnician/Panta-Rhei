@@ -164,6 +164,15 @@ public sealed class VirtualCpuEcsIoProvider(
             _consoleOutput.Append(str);
     }
 
+    /// <summary>
+    ///     Clears the console output queue.
+    /// </summary>
+    public void ClearConsoleOutput()
+    {
+        lock (_consoleOutput)
+            _consoleOutput.ClearFast();
+    }
+
     [Access(typeof(ProgrammableComputerHostSystem), Other = AccessPermissions.None)]
     public Dictionary<int, int[]> GetAndClearPortOutputs()
     {

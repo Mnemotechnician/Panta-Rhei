@@ -4,6 +4,7 @@ using System.Threading;
 using Content.Server._Floof.NebulaComputing.VirtualCPU;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
+using Content.Shared._Floof.NebulaComputing.VirtualCPU;
 using NUnit.Framework;
 
 

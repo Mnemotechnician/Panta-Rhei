@@ -1,0 +1,46 @@
+<controls:DebuggerTab
+    xmlns="https://spacestation14.io"
+    xmlns:controls="clr-namespace:Content.Client._Floof.NebulaComputing.UI"
+    xmlns:graphics="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client">
+
+    <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="8" SeparationOverride="4">
+        <BoxContainer Orientation="Horizontal" HorizontalExpand="True">
+            <Label Text="{Loc 'programmable-computer-debugger-label-address'}" VerticalAlignment="Center"/>
+            <LineEdit
+                Name="AddressEdit"
+                MinWidth="160"
+                PlaceHolder="{Loc 'programmable-computer-debugger-address-placeholder'}"
+                Text="0"/>
+            <LineEdit
+                Name="SizeEdit"
+                MinWidth="160"
+                PlaceHolder="{Loc 'programmable-computer-debugger-size-placeholder'}"
+                Text="64"/>
+
+            <Button Name="DumpButton" Text="{Loc 'programmable-computer-debugger-button-dump'}"/>
+            <Label Name="StatusLabel" Margin="8,0" VerticalAlignment="Center"/>
+        </BoxContainer>
+
+        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True" SeparationOverride="8">
+            <PanelContainer HorizontalExpand="True" VerticalExpand="True">
+                <PanelContainer.PanelOverride>
+                    <graphics:StyleBoxFlat BackgroundColor="#202023" />
+                </PanelContainer.PanelOverride>
+
+                <ScrollContainer HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="True">
+                    <Label Name="MemoryOutput" Margin="4"/>
+                </ScrollContainer>
+            </PanelContainer>
+
+            <PanelContainer MinWidth="240" VerticalExpand="True">
+                <PanelContainer.PanelOverride>
+                    <graphics:StyleBoxFlat BackgroundColor="#202023" />
+                </PanelContainer.PanelOverride>
+
+                <ScrollContainer HorizontalExpand="True" VerticalExpand="True" HScrollEnabled="False">
+                    <Label Name="RegistersOutput" Margin="4"/>
+                </ScrollContainer>
+            </PanelContainer>
+        </BoxContainer>
+    </BoxContainer>
+</controls:DebuggerTab>
