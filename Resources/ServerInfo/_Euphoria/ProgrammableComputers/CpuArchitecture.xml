@@ -17,12 +17,12 @@
 
   - rax, rbx, rcx, rdx - general-purpose registers.
   - rdst, rsrc - two extra general-purpose registers, commonly used as destination and source pointers.
-  - rip - instruction pointer. Holds the address of the next instruction; jmp, jmpc, call and ret change it.
+  - rip - instruction pointer. Holds the address of the next instruction; jmp, conditional jumps, call and ret change it.
   - rsp - stack pointer. Points at the current top of the stack.
   - rbp - stack frame pointer. Used by enter and leave to locate local variables and arguments.
   - rss - stack start address, set when the computer starts.
   - rsz - stack size in cells, set when the computer starts.
-  - rflags - comparison result flags, written by cmp and read by jmpc.
+  - rflags - comparison result flags, written by cmp and read by conditional jumps.
 
   Reading a plain register operand returns its value. Register names are case-insensitive in NebulaASM.
 
@@ -33,7 +33,7 @@
   - Byte 0 is the opcode.
   - Byte 1 holds the location type of up to four operands, 2 bits each, with the first operand in the lowest two bits.
   - Byte 2 is unused.
-  - Byte 3 is a per-instruction reserved field. Binary and unary instructions use it to store the operation kind, jmpc to store the jump condition, and cmp to store the comparison type.
+  - Byte 3 is a per-instruction reserved field. Binary and unary instructions use it to store the operation kind, conditional jumps to store the jump condition, and cmp to store the comparison type.
 
   An operand can have one of four location types:
 

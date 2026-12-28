@@ -1,5 +1,6 @@
 using System;
 using System.Text;
+using System.Threading;
 using Content.Server._Floof.NebulaComputing.VirtualCPU;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
@@ -36,7 +37,7 @@ public static class VirtualCpuTestUtil
     public static (int[] code, uint entryPoint) Assemble(string asm)
     {
         var assembler = new VirtualCpuAssemblyCompiler();
-        var (success, code, entryPoint) = assembler.Compile(asm);
+        var (success, code, entryPoint) = assembler.Compile(asm, CancellationToken.None);
 
         Assert.That(assembler.Errors, Is.Null, "Found errors while assembling:\n" + string.Join('\n', assembler.Errors ?? []));
         Assert.That(success, Is.True, "No errors but failed to assemble");

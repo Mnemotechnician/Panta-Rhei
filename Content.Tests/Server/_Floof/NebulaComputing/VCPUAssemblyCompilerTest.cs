@@ -1,3 +1,4 @@
+using System.Threading;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 using NUnit.Framework;
@@ -78,7 +79,7 @@ public sealed class VirtualCpuAssemblyCompilerTest
                     wordLoop:
                         mov rax, [rdx];
                         cmp rax, 0;
-                        jmpc wordLoop_end equal;
+                        jmpeq wordLoop_end;
                         out 0, rax; // Print the character if it isn't 0
                         inc rdx, rdx; // j++
                         jmp wordLoop;
@@ -86,7 +87,7 @@ public sealed class VirtualCpuAssemblyCompilerTest
                     wordLoop_end:
                     dec rcx, rcx;
                     cmp rcx, 0;
-                    jmpc sentenceLoop notEqual;
+                    jmpneq sentenceLoop;
 
                 halt;
             }
@@ -132,6 +133,40 @@ public sealed class VirtualCpuAssemblyCompilerTest
     }
 
     [Test]
+    public void TestConditionalJumpMnemonics()
+    {
+        var asm = """
+            .start code;
+            .section code {
+                jmpeq 0;
+                jmpneq 0;
+                jmpg 0;
+                jmpl 0;
+                jmpge 0;
+                jmpgeq 0;
+                jmple 0;
+                jmpleq 0;
+                jmpc 0 equal;
+                halt;
+            }
+            """;
+
+        var (code, entryPoint) = Assemble(asm);
+        var expectedTypes = new[]
+        {
+            JumpType.Equal, JumpType.NotEqual, JumpType.Greater, JumpType.Lower,
+            JumpType.GreaterEq, JumpType.GreaterEq, JumpType.LowerEq, JumpType.LowerEq, JumpType.Equal
+        };
+
+        for (var i = 0; i < expectedTypes.Length; i++)
+        {
+            var instruction = CpuMemoryCell.FromInt32(code[(int) entryPoint + i * 2]).Instruction;
+            Assert.That(instruction.RawOpcode, Is.EqualTo((byte) InstructionSet.JmpC));
+            Assert.That(instruction.Reserved2, Is.EqualTo((byte) expectedTypes[i]));
+        }
+    }
+
+    [Test]
     public void TestMissingStartSectionFails()
     {
         var asm = """
@@ -141,7 +176,7 @@ public sealed class VirtualCpuAssemblyCompilerTest
             """;
 
         var compiler = new VirtualCpuAssemblyCompiler();
-        var result = compiler.Compile(asm);
+        var result = compiler.Compile(asm, CancellationToken.None);
 
         Assert.That(result.Success, Is.False);
         Assert.That(result.Code, Is.Null);
@@ -160,7 +195,7 @@ public sealed class VirtualCpuAssemblyCompilerTest
             """;
 
         var compiler = new VirtualCpuAssemblyCompiler();
-        var result = compiler.Compile(asm);
+        var result = compiler.Compile(asm, CancellationToken.None);
 
         Assert.That(result.Success, Is.False);
         Assert.That(compiler.Errored, Is.True);
@@ -179,7 +214,7 @@ public sealed class VirtualCpuAssemblyCompilerTest
             """;
 
         var compiler = new VirtualCpuAssemblyCompiler();
-        var result = compiler.Compile(asm);
+        var result = compiler.Compile(asm, CancellationToken.None);
 
         Assert.That(result.Success, Is.False);
         Assert.That(compiler.Errored, Is.True);
@@ -198,7 +233,7 @@ public sealed class VirtualCpuAssemblyCompilerTest
             """;
 
         var compiler = new VirtualCpuAssemblyCompiler();
-        var result = compiler.Compile(asm);
+        var result = compiler.Compile(asm, CancellationToken.None);
 
         Assert.That(result.Success, Is.False);
         Assert.That(compiler.Errored, Is.True);

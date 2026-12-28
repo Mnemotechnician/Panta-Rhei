@@ -71,6 +71,18 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
         {"flog",   (byte) UnaryOperationType.Log | 0x80}
     };
 
+    private static readonly Dictionary<string, JumpType> JumpInstructions = new()
+    {
+        {"jmpeq",  JumpType.Equal},
+        {"jmpneq", JumpType.NotEqual},
+        {"jmpg",   JumpType.Greater},
+        {"jmpl",   JumpType.Lower},
+        {"jmpge",  JumpType.GreaterEq},
+        {"jmpgeq", JumpType.GreaterEq},
+        {"jmple",  JumpType.LowerEq},
+        {"jmpleq", JumpType.LowerEq}
+    };
+
     private string _input = default!;
     private CancellationToken _ct = default!;
 
@@ -302,6 +314,14 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
         if (UnaryOperations.TryGetValue(name, out var unaryType))
         {
             EmitInstruction(IS.Unary, unaryType, Operands(2));
+            EndOfStatement();
+            return;
+        }
+
+        // Conditional jumps (mnemonics, legacy jmpc is handled below)
+        if (JumpInstructions.TryGetValue(name, out var jumpType))
+        {
+            EmitInstruction(IS.JmpC, (byte) jumpType, Operands(1));
             EndOfStatement();
             return;
         }

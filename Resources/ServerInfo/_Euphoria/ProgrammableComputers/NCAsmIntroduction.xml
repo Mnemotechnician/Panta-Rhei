@@ -55,7 +55,7 @@
 
   |        cmp rax, 0;
 
-  |        jmpc done equal;
+  |        jmpeq done;
 
   |        // Print the character and advance the pointer.
 
@@ -127,14 +127,14 @@
 
   |        cmp rcx, 0;
 
-  |        jmpc frame notEqual;
+  |        jmpneq frame;
 
   |    halt;
 
   |}
   </CodeBlock>
 
-  The jump types are equal, notEqual, greater, lower, greaterEq and lowerEq. cmp compares its first operand against its second, so greater means "first is greater than second", and lower means "first is lower than second".
+  The conditional jump mnemonics are jmpeq, jmpneq, jmpg, jmpl, jmpge (or jmpgeq) and jmple (or jmpleq). cmp compares its first operand against its second, so jmpg means "first is greater than second", and jmpl means "first is lower than second".
 
   # Reading input
 
@@ -245,7 +245,7 @@
 
   |        cmp rcx, 0;
 
-  |        jmpc countdown greater;
+  |        jmpg countdown;
 
   |    mov rdx, done;
 
@@ -255,7 +255,7 @@
 
   |        cmp rax, 0;
 
-  |        jmpc end equal;
+  |        jmpeq end;
 
   |        out 0, rax;
 

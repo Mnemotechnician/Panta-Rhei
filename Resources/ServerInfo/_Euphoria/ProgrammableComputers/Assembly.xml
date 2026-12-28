@@ -174,16 +174,17 @@
   - fcmp a, b - compare two floats and set rflags.
   - ucmp a, b - compare two unsigned integers and set rflags.
   - jmp addr - unconditional jump to the specified address.
-  - jmpc addr type - conditional jump; jumps only if the condition type matches the result of the last comparison.
 
-  The jump type is one of:
+  Conditional jumps take a single address and jump to it only if the condition matches the result of the last comparison:
 
-  - equal - values are equal.
-  - notEqual - values are not equal.
-  - greater - the first value is greater than the second.
-  - lower - the first value is lower than the second.
-  - greaterEq - the first value is greater than or equal to the second.
-  - lowerEq - the first value is lower than or equal to the second.
+  - jmpeq addr - values are equal.
+  - jmpneq addr - values are not equal.
+  - jmpg addr - the first value is greater than the second.
+  - jmpl addr - the first value is lower than the second.
+  - jmpge addr, jmpgeq addr - the first value is greater than or equal to the second.
+  - jmple addr, jmpleq addr - the first value is lower than or equal to the second.
+
+  The legacy form "jmpc addr type" is still accepted, where "type" is one of: equal, notEqual, greater, lower, greaterEq, lowerEq.
 
   ## Input and output
 
@@ -240,7 +241,7 @@
 
   |        cmp rcx, 10;
 
-  |        jmpc loop lower;
+  |        jmpl loop;
 
   |    halt;
 

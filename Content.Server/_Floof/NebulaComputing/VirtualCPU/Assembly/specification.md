@@ -115,15 +115,15 @@ Floating-point operations:
 
 ## Jumps
 - `jmp addr` - unconditionally jump to the specified address.
-- `jmpc addr <type>` - jump to the specified address if the condition matches the result of the last `cmp`.
+- Conditional jumps take a single address and jump to it if the condition matches the result of the last `cmp`:
+  - `jmpeq addr` - values are equal.
+  - `jmpneq addr` - values are not equal.
+  - `jmpg addr` - the first value is greater than the second.
+  - `jmpl addr` - the first value is lower than the second.
+  - `jmpge addr`, `jmpgeq addr` - the first value is greater than or equal to the second.
+  - `jmple addr`, `jmpleq addr` - the first value is lower than or equal to the second.
 
-The jump type is one of:
-- `equal`
-- `notEqual`
-- `greater`
-- `lower`
-- `greaterEq`
-- `lowerEq`
+The legacy form `jmpc addr <type>` is still accepted, where `<type>` is one of `equal`, `notEqual`, `greater`, `lower`, `greaterEq`, `lowerEq`.
 
 ## Comparisons
 - `cmp a, b` - compare two signed integer values and set RFLAGS.
@@ -222,7 +222,7 @@ The label of an array points to its first element.
 
         // Jump to the start of the loop if the value in rcx (equal to counter) is less than 10
         cmp rcx, 10
-        jmpc loop lower
+        jmpl loop
     halt
 }
 ```
