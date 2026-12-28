@@ -1,13 +1,10 @@
 using System.Linq;
 using Content.Server.DeviceLinking.Systems;
-using Content.Server.DeviceNetwork.Systems;
 using Content.Server._Floof.NebulaComputing.Components;
-using Content.Server._Floof.NebulaComputing.VirtualCPU;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 using Content.Shared.DeviceLinking;
 using Content.Shared.DeviceLinking.Events;
 using Content.Shared.DeviceNetwork;
-using Content.Shared.DeviceNetwork.Events;
 using Robust.Shared.Timing;
 
 
@@ -30,7 +27,6 @@ public sealed partial class ProgrammableComputerHostSystem
     private void InitializePortsHandling()
     {
         SubscribeLocalEvent<ProgrammableComputerHostComponent, SignalReceivedEvent>(OnSignalReceived);
-        SubscribeLocalEvent<ProgrammableComputerHostComponent, DeviceNetworkPacketEvent>(OnPacketReceived);
     }
 
     public void UpdatePorts(float frameTime)
@@ -62,7 +58,7 @@ public sealed partial class ProgrammableComputerHostSystem
 
             foreach (var (port, queue) in messages)
             {
-                var portName = PortNamePrefix + port;
+                var portName = PortNamePrefix + (port + 1);
                 foreach (var message in queue)
                 {
                     // I hate ss14's device network system.
@@ -77,32 +73,21 @@ public sealed partial class ProgrammableComputerHostSystem
 
     private void OnSignalReceived(Entity<ProgrammableComputerHostComponent> ent, ref SignalReceivedEvent ev)
     {
-        if (ev.Data is null)
-            return;
-
         DispatchPacket(ent, ev.Data, ev.Port);
-    }
-
-    private void OnPacketReceived(Entity<ProgrammableComputerHostComponent> ent, ref DeviceNetworkPacketEvent ev)
-    {
-        if (!ev.Data.TryGetValue<string>(SharedDeviceLinkSystem.InvokedPort, out var port))
-            return;
-
-        DispatchPacket(ent, ev.Data, port);
     }
 
     /// <summary>
     ///     Dispatches a received packet on a programmable computer.
     /// </summary>
-    private void DispatchPacket(Entity<ProgrammableComputerHostComponent> ent, NetworkPayload data, string port)
+    private void DispatchPacket(Entity<ProgrammableComputerHostComponent> ent, NetworkPayload? data, string port)
     {
         if (!port.StartsWith(PortNamePrefix) || !int.TryParse(port[PortNamePrefix.Length..], out var portNumber))
             return;
 
         int msg;
-        if (data.TryGetValue<int>(DeviceNetworkPortValueMessage, out var literalValue))
+        if (data is not null && data.TryGetValue<int>(DeviceNetworkPortValueMessage, out var literalValue))
             msg = literalValue; // Another computer sent this <3
-        else if (data.TryGetValue<SignalState>(DeviceNetworkConstants.LogicState, out var state))
+        else if (data is not null && data.TryGetValue<SignalState>(DeviceNetworkConstants.LogicState, out var state))
             msg = state == SignalState.High ? 1 : -1; // Logic gate or similar
         else
             msg = 1; // Default is 1 for things like remote signallers and similar.

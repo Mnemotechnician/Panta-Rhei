@@ -131,7 +131,7 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
 
         if (_prototypes.TryIndex(msg.Language, out var language))
         {
-            LanguageDropdown.ChooseOption(language);
+            LanguageDropdown.ChooseOption(language, raiseEvent: false); // So the title updates
 
             LanguageDescription.Text = language.Description is { } description
                 ? Loc.GetString(description)
@@ -164,6 +164,6 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
     private void RequestChooseLanguage(ProgrammingLanguagePrototype prototype)
     {
         OnRequestSetLanguage?.Invoke(prototype);
-        LanguageDropdown.Title = Loc.GetString(prototype.Name);
+        LanguageDropdown.ChooseOption(prototype, raiseEvent: false);
     }
 }

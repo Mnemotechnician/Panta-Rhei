@@ -16,7 +16,7 @@ construction-graph-tag-computer-cpu = central processing unit
 construction-graph-tag-computer-ram = a random access memory
 construction-graph-tag-computer-storage = a storage drive
 
-# Programmer and languages
+# Programmer
 hardware-programmer-window-title = Hardware Programmer
 hardware-programmer-dropdown-language-title = Choose a language
 hardware-programmer-label-language = Programming language
@@ -28,6 +28,7 @@ hardware-programmer-checkbox-run = Run after upload
 hardware-programmer-error-no-target = No computer is connected. Use the programmer on a computer first.
 hardware-programmer-error-cant-open = Failed to open the programmer interface.
 
-programming-language-ncasm-name = Nebula Computing Assembly (NCAsm)
-programming-language-ncasm-description = A low-level assembly language for Nebula Computing virtual CPUs. It compiles directly to CPU instructions and gives full control over registers, memory and I/O ports.
+# Prototypes
+programming-language-ncasm-name = Nebula Computing Assembly
+programming-language-ncasm-description = A low-level assembly language for NC virtual CPUs. Compiles directly to CPU instructions and gives full control over the CPU, memory and I/O ports.
 

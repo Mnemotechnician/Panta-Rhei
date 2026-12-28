@@ -3,15 +3,21 @@ using Content.Server._Floof.NebulaComputing.VirtualCPU;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 using Content.Shared._Floof.NebulaComputing.UI;
 using Content.Shared._Floof.NebulaComputing.Util;
+using Robust.Shared.Timing;
 
 
 namespace Content.Server._Floof.NebulaComputing.Systems;
 
 /// <summary>
 ///     Provides a bridge between a virutal CPU I/O and the entity-component system.
+///     Instances of this class must not be shared.
 /// </summary>
 [Serializable]
-public sealed class VirtualCpuEcsIoProvider(Entity<ProgrammableComputerHostComponent> ent, ProgrammableComputerHostSystem system) : VirtualCPUIOProvider
+public sealed class VirtualCpuEcsIoProvider(
+    Entity<ProgrammableComputerHostComponent> ent,
+    ProgrammableComputerHostSystem system,
+    IGameTiming timing
+) : VirtualCPUIOProvider
 {
     /// <summary>How many inputs a port can queue up before they start overwriting each other.</summary>
     /// <remarks>This is very unrealistic, but it's a necessary sacrifice because CPUs aren't updated on each game tick.</remarks>
@@ -27,6 +33,12 @@ public sealed class VirtualCpuEcsIoProvider(Entity<ProgrammableComputerHostCompo
     [ViewVariables]
     private Dictionary<int, IntCircularQueue> _outputPortQueues = new();
 
+    /// <summary>
+    ///     The start time exposed to the CPU via the clock port. Can be changed by the CPU.
+    /// </summary>
+    [ViewVariables]
+    public TimeSpan StartTime { get; private set; } = timing.CurTime;
+
     // The below methods may be called from different threads. I should be concerned about thread safety.
     public override bool TryWrite(int port, CpuMemoryCell message)
     {
@@ -40,6 +52,11 @@ public sealed class VirtualCpuEcsIoProvider(Entity<ProgrammableComputerHostCompo
             case DiskPort:
                 // Disk IO is currently not implemented.
                 return false;
+
+            case ClockPort:
+                // Writing to the clock port changes StartTime so to be the number of milliseconds away from the real CurTime
+                StartTime = timing.CurTime - TimeSpan.FromMilliseconds(message.Int32);
+                return true;
 
             case >=FirstPinPort:
             {
@@ -81,6 +98,11 @@ public sealed class VirtualCpuEcsIoProvider(Entity<ProgrammableComputerHostCompo
             case DiskPort:
                 // Disk IO is currently not implemented.
                 return (false, CpuMemoryCell.Zero);
+
+            case ClockPort:
+                // Clock simply returns the time since startup in milliseconds.
+                var diff = (int) (timing.CurTime - StartTime).TotalMilliseconds;
+                return (true, CpuMemoryCell.FromInt32(diff));
 
             // Ports 21..24 - check if pin 1..4 has inputs
             case >= FirstCheckInputPort:

@@ -9,7 +9,8 @@ namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 
 public sealed class VirtualCpuExecutorThread
 {
-    public const long TickDuration = 1000L;
+    [ViewVariables(VVAccess.ReadWrite)]
+    public static long TickDuration = 200L; // 5 ticks a second
 
     public bool Running => _running && _executorThread?.ThreadState.HasFlag(ThreadState.Running) == true;
     private bool _running;
@@ -28,7 +29,7 @@ public sealed class VirtualCpuExecutorThread
         {
             Name = "VCPU Executor",
             IsBackground = true,
-            Priority = ThreadPriority.BelowNormal
+            Priority = ThreadPriority.BelowNormal,
         };
 
         _running = true;
@@ -90,14 +91,18 @@ public sealed class VirtualCpuExecutorThread
             }
             catch (ThreadInterruptedException)
             {
-                return;
+                return; // Cancellation requested
             }
             catch (Exception e)
             {
-                _log.Error($"Caught exception while processing CPUs: {e.Message}\n{e.StackTrace}");
-                // Long sleep to avoid spamming the logs too much in case of repeated errors. Try-catch avoids crash on cancellation.
-                try { Thread.Sleep(5000); }
-                catch (ThreadInterruptedException) { return; }
+                // Throwing an error here would crash the server. Gracefully exit instead.
+                try
+                {
+                    _log.Error($"Caught exception while processing CPUs: {e.Message}\n{e.StackTrace}");
+                    // Long sleep to avoid spamming the logs too much in case of repeated errors. Try-catch avoids crash on cancellation.
+                    Thread.Sleep(5000);
+                }
+                catch (Exception) { return; }
             }
         }
     }

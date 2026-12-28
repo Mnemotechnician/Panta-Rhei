@@ -10,7 +10,7 @@
 
     <SplitContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
         <!-- Left panel - language info -->
-        <ScrollContainer MinWidth="220" HScrollEnabled="False" VScrollEnabled="True" Margin="8">
+        <ScrollContainer MinWidth="300" HScrollEnabled="False" VScrollEnabled="True" Margin="8">
             <PanelContainer HorizontalExpand="True">
                 <PanelContainer.PanelOverride>
                     <graphics:StyleBoxFlat BackgroundColor="#202023" />

@@ -649,6 +649,7 @@ public abstract class VirtualCPUIOProvider
 {
     public const int ConsolePort = 0,
                      DiskPort = 1,
+                     ClockPort = 9,
                      Reserved = 10,
                      FirstPinPort = Reserved + 1,
                      FirstCheckInputPort = FirstPinPort + 10;

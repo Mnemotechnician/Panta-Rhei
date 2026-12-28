@@ -173,7 +173,7 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
         if (resetNonPersistent || firstRun || memory is null)
             memory = new CpuMemoryCell[ent.Comp.Memory.Value.Comp.Capacity];
 
-        ent.Comp.IoProvider ??= new VirtualCpuEcsIoProvider(ent, this);
+        ent.Comp.IoProvider ??= new VirtualCpuEcsIoProvider(ent, this, _timing);
 
         if (executor is null || resetNonPersistent)
         {

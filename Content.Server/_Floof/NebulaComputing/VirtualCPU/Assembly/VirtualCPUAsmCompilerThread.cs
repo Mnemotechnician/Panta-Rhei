@@ -124,13 +124,15 @@ public sealed class VirtualCpuAsmCompilerThread
         {
             while (_running && ProcessStep()) { }
         }
-        catch (ThreadInterruptedException e)
-        {
-            return; // Finish gracefully
-        }
+        catch (ThreadInterruptedException e) { return; } // Graceful exit
         catch (Exception e)
         {
-            _log.Error($"Caught critical exception while processing assembly: {e}");
+            // Don't want this to throw, ever.
+            try
+            {
+                _log.Error($"Caught critical exception while processing assembly: {e}");
+            }
+            catch (Exception) { return; }
         }
     }
 
