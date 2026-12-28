@@ -16,14 +16,14 @@ public static class VirtualCpuTestUtil
     /// Convenience function to compose an opcode.
     public static int Opcode(
         InstructionSet op,
-        CPUInstructionCell.DataLocation arg1 = CPUInstructionCell.DataLocation.Immediate,
-        CPUInstructionCell.DataLocation arg2 = CPUInstructionCell.DataLocation.Immediate,
-        CPUInstructionCell.DataLocation arg3 = CPUInstructionCell.DataLocation.Immediate,
-        CPUInstructionCell.DataLocation arg4 = CPUInstructionCell.DataLocation.Immediate,
+        CpuInstructionCell.DataLocation arg1 = CpuInstructionCell.DataLocation.Immediate,
+        CpuInstructionCell.DataLocation arg2 = CpuInstructionCell.DataLocation.Immediate,
+        CpuInstructionCell.DataLocation arg3 = CpuInstructionCell.DataLocation.Immediate,
+        CpuInstructionCell.DataLocation arg4 = CpuInstructionCell.DataLocation.Immediate,
         byte type = 0)
     {
-        var loc = CPUInstructionCell.EncodeDataLocations(arg1, arg2, arg3, arg4);
-        return (int) new CPUInstructionCell { RawOpcode = (byte) op, DataLocationSpecifiers = loc, Reserved2 = type }.UInt32;
+        var loc = CpuInstructionCell.EncodeDataLocations(arg1, arg2, arg3, arg4);
+        return (int) new CpuInstructionCell { RawOpcode = (byte) op, DataLocationSpecifiers = loc, Reserved2 = type }.UInt32;
     }
 
     /// Convenience function to compose an address.
@@ -31,11 +31,11 @@ public static class VirtualCpuTestUtil
 
     /// Convenience function to compose a register reference
     public static int Register(CpuRegister reg, short offset = 0, byte shift = 0) =>
-        new CPUMemoryCell { Byte1 = (byte) reg, Middle = offset, Byte4 = shift }.Int32;
+        new CpuMemoryCell { Byte1 = (byte) reg, Middle = offset, Byte4 = shift }.Int32;
 
     public static (int[] code, uint entryPoint) Assemble(string asm)
     {
-        var assembler = new VCPUAssemblyCompiler();
+        var assembler = new VirtualCpuAssemblyCompiler();
         var (success, code, entryPoint) = assembler.Compile(asm);
 
         Assert.That(assembler.Errors, Is.Null, "Found errors while assembling:\n" + string.Join('\n', assembler.Errors ?? []));
@@ -64,7 +64,7 @@ public static class VirtualCpuTestUtil
             };
         }
 
-        CPUErrorCode? ec = null;
+        CpuErrorCode? ec = null;
         cpu.ErrorHandler += (errorCode, programCounter) =>
         {
             ec = errorCode;
@@ -121,18 +121,18 @@ public static class VirtualCpuTestUtil
     {
         public int[] Data => data;
 
-        public override CPUMemoryCell GetValue(uint address)
+        public override CpuMemoryCell GetValue(uint address)
         {
             if (address >= Data.Length)
-                throw new CPUExecutionException(CPUErrorCode.SegmentationFault);
+                throw new CpuExecutionException(CpuErrorCode.SegmentationFault);
 
-            return CPUMemoryCell.FromInt32(Data[address]);
+            return CpuMemoryCell.FromInt32(Data[address]);
         }
 
-        public override void SetValue(uint address, CPUMemoryCell value)
+        public override void SetValue(uint address, CpuMemoryCell value)
         {
             if (address >= Data.Length)
-                throw new CPUExecutionException(CPUErrorCode.SegmentationFault);
+                throw new CpuExecutionException(CpuErrorCode.SegmentationFault);
 
             Data[address] = value.Int32;
         }
@@ -144,16 +144,16 @@ public static class VirtualCpuTestUtil
         public int InputPos = 0;
         public string CombinedOutput = "";
 
-        public override bool TryWrite(int port, CPUMemoryCell message)
+        public override bool TryWrite(int port, CpuMemoryCell message)
         {
             Console.WriteLine($"On port {port}: {message.Char}  | {message.Int32}");
             CombinedOutput += message.Char;
             return true;
         }
 
-        public override (bool success, CPUMemoryCell data) TryRead(int port)
+        public override (bool success, CpuMemoryCell data) TryRead(int port)
         {
-            return (true, CPUMemoryCell.FromInt32(ConstantInput[InputPos++]));
+            return (true, CpuMemoryCell.FromInt32(ConstantInput[InputPos++]));
         }
     }
 }

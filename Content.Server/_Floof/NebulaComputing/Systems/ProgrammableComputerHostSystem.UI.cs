@@ -10,7 +10,6 @@ namespace Content.Server._Floof.NebulaComputing.Systems;
 
 public sealed partial class ProgrammableComputerHostSystem
 {
-    public static int MaxProgramLength = 100000;
     public static TimeSpan UiUpdateInterval = TimeSpan.FromMilliseconds(200);
 
     private void InitializeUI()
@@ -20,8 +19,7 @@ public sealed partial class ProgrammableComputerHostSystem
         Subs.BuiEvents<ProgrammableComputerHostComponent>(ProgrammableComputerUiKey.Key,
         subs =>
         {
-            subs.Event<PCActionRequest>(OnActionRequest);
-            subs.Event<AssemblerRunRequest>(OnAssemblerRunRequest);
+            subs.Event<PcActionRequest>(OnActionRequest);
         });
     }
 
@@ -32,19 +30,16 @@ public sealed partial class ProgrammableComputerHostSystem
         while (query.MoveNext(out var ent, out var host, out var ui))
         {
             // Don't update consoles of unused computers, and don't update too often
-            if (ui.Actors.Count == 0 || _timing.CurTime < host.NextBUIUpdate)
+            if (ui.Actors.Count == 0 || _timing.CurTime < host.NextBuiUpdate)
                 continue;
 
-            host.NextBUIUpdate = _timing.CurTime + UiUpdateInterval;
+            host.NextBuiUpdate = _timing.CurTime + UiUpdateInterval;
 
-            var executor = host.CPU?.Comp.Executor;
+            var executor = host.Cpu?.Comp.Executor;
             var isRunning = executor?.Halted == false && _executorThread.IsRunning(executor);
-            var state = new ProgrammableComputerBUIState(
+            var state = new ProgrammableComputerBuiState(
                 isRunning,
-                host.IOProvider?.GetConsoleOutput() ?? new(0));
-
-            state.AssemblerCode = host.AssemblerCode;
-            state.IsActivelyAssembling = host.IsActivelyAssembling;
+                host.IoProvider?.GetConsoleOutput() ?? new(0));
 
             _ui.SetUiState((ent, ui), ProgrammableComputerUiKey.Key, state);
         }
@@ -58,45 +53,34 @@ public sealed partial class ProgrammableComputerHostSystem
             args.Cancel();
     }
 
-    private void OnActionRequest(Entity<ProgrammableComputerHostComponent> ent, ref PCActionRequest args)
+    private void OnActionRequest(Entity<ProgrammableComputerHostComponent> ent, ref PcActionRequest args)
     {
-        if (ent.Comp.CPU?.Comp is not { } cpu || cpu.Executor is not {} executor)
+        if (ent.Comp.Cpu?.Comp is not { } cpu || cpu.Executor is not {} executor)
             return;
 
         switch (args.Act)
         {
             // Start does nothing if the CPU is already running
-            case PCActionRequest.Action.Start:
+            case PcActionRequest.Action.Start:
                 if (executor.Halted)
                     executor.Reset(cpu.EntryPoint);
 
-                _executorThread.AddProcessedCPU(executor);
+                _executorThread.AddProcessedCpu(executor);
                 break;
 
-            case PCActionRequest.Action.Restart:
+            case PcActionRequest.Action.Restart:
                 executor.Reset(cpu.EntryPoint);
-                _executorThread.AddProcessedCPU(executor);
+                _executorThread.AddProcessedCpu(executor);
                 break;
 
-            // Reset also stops any ongoing assemblies
-            case PCActionRequest.Action.Reset:
-                _executorThread.RemoveProcessedCPU(executor);
-                _asmCompilerThread.StopAllJobs(ent);
+            case PcActionRequest.Action.Reset:
+                executor.Halted = true;
+                _executorThread.RemoveProcessedCpu(executor);
                 executor.Reset(cpu.EntryPoint);
+                executor.Halted = true;
 
                 break;
         }
-    }
-
-    private void OnAssemblerRunRequest(Entity<ProgrammableComputerHostComponent> ent, ref AssemblerRunRequest args)
-    {
-        if (args.Code.Length > MaxProgramLength)
-        {
-            WriteLog(ent, $"[E] Input code is too long (max: {MaxProgramLength}!");
-            return;
-        }
-
-        CompileAndSetAssembly(ent, args.Code, args.Run);
     }
 
     /// <summary>

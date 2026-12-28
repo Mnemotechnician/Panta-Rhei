@@ -1,0 +1,19 @@
+- type: entity
+  id: ComputerProgrammer
+  parent: BaseItem
+  name: hardware programmer
+  description: A handheld device used to write programs and upload them into programmable computers.
+  components:
+  - type: Sprite
+    sprite: _Floof/Objects/Devices/programmer.rsi
+    state: icon
+  - type: Item
+    size: Small
+  - type: HardwareProgrammer
+  - type: ActivatableUI
+    key: enum.HardwareProgrammerUiKey.Key
+    inHandsOnly: true
+  - type: UserInterface
+    interfaces:
+      enum.HardwareProgrammerUiKey.Key:
+        type: HardwareProgrammerBui

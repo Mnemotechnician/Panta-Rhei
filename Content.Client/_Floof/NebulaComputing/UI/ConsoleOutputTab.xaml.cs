@@ -35,7 +35,7 @@ public sealed partial class ConsoleOutputTab : Control
         Output.MinHeight = Rows * lh;
     }
 
-    public void Populate(ProgrammableComputerBUIState msg)
+    public void Populate(ProgrammableComputerBuiState msg)
     {
         SetTerminalOutput(msg.ConsoleOutput);
     }

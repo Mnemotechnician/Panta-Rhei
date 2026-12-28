@@ -8,7 +8,7 @@ namespace Content.Shared._Floof.NebulaComputing.UI.Events;
 ///     Raised client->server to request an action.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class PCActionRequest : BoundUserInterfaceMessage
+public sealed class PcActionRequest : BoundUserInterfaceMessage
 {
     public Action Act;
 

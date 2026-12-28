@@ -29,7 +29,6 @@
 
             <TabContainer Name="TabSelector">
                 <ui:ConsoleOutputTab Name="Console" Access="Public"/>
-                <ui:AssemblerTab Name="Assembler" Access="Public"/>
                 <ui:InfoTab Name="Info" Access="Public"/>
             </TabContainer>
         </PanelContainer>

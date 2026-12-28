@@ -7,7 +7,7 @@ using ThreadState = System.Threading.ThreadState;
 namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 
 
-public sealed class VirtualCPUExecutorThread
+public sealed class VirtualCpuExecutorThread
 {
     public const long TickDuration = 1000L;
 
@@ -44,14 +44,14 @@ public sealed class VirtualCPUExecutorThread
             _cpus.Clear();
     }
 
-    public void AddProcessedCPU(VirtualCPU cpu)
+    public void AddProcessedCpu(VirtualCPU cpu)
     {
         lock (_cpus)
             if (!_cpus.Contains(cpu))
                 _cpus.Add(cpu);
     }
 
-    public void RemoveProcessedCPU(VirtualCPU cpu)
+    public void RemoveProcessedCpu(VirtualCPU cpu)
     {
         lock (_cpus)
             _cpus.Remove(cpu);

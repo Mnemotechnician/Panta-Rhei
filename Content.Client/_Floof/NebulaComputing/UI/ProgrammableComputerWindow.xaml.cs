@@ -13,7 +13,7 @@ namespace Content.Client._Floof.NebulaComputing.UI;
 [GenerateTypedNameReferences]
 public sealed partial class ProgrammableComputerWindow : FancyWindow
 {
-    public event Action<PCActionRequest.Action>? OnAction;
+    public event Action<PcActionRequest.Action>? OnAction;
 
     private readonly IEntityManager _entityManager;
     private readonly SpriteSystem _spriteSystem;
@@ -31,16 +31,15 @@ public sealed partial class ProgrammableComputerWindow : FancyWindow
         _cache = dependencies.Resolve<IResourceCache>();
 
         TabSelector.SetTabTitle(0, "Console");
-        TabSelector.SetTabTitle(1, "Assembler");
-        TabSelector.SetTabTitle(2, "Info");
+        TabSelector.SetTabTitle(1, "Info");
 
-        RunButton.OnPressed += _ => OnAction?.Invoke(PCActionRequest.Action.Start);
-        StopButton.OnPressed += _ => OnAction?.Invoke(PCActionRequest.Action.Reset);
-        RestartButton.OnPressed += _ => OnAction?.Invoke(PCActionRequest.Action.Restart);
+        RunButton.OnPressed += _ => OnAction?.Invoke(PcActionRequest.Action.Start);
+        StopButton.OnPressed += _ => OnAction?.Invoke(PcActionRequest.Action.Reset);
+        RestartButton.OnPressed += _ => OnAction?.Invoke(PcActionRequest.Action.Restart);
     }
 
 
-    public void Populate(ProgrammableComputerBUIState msg)
+    public void Populate(ProgrammableComputerBuiState msg)
     {
         RestartButton.Disabled = StopButton.Disabled = !msg.IsRunning;
         RunButton.Disabled = msg.IsRunning;

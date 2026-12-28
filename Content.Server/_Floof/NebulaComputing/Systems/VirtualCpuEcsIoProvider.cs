@@ -11,16 +11,16 @@ namespace Content.Server._Floof.NebulaComputing.Systems;
 ///     Provides a bridge between a virutal CPU I/O and the entity-component system.
 /// </summary>
 [Serializable]
-public sealed class VirtualCPUECSIOProvider(Entity<ProgrammableComputerHostComponent> ent, ProgrammableComputerHostSystem system) : VirtualCPUIOProvider
+public sealed class VirtualCpuEcsIoProvider(Entity<ProgrammableComputerHostComponent> ent, ProgrammableComputerHostSystem system) : VirtualCPUIOProvider
 {
     /// <summary>How many inputs a port can queue up before they start overwriting each other.</summary>
     /// <remarks>This is very unrealistic, but it's a necessary sacrifice because CPUs aren't updated on each game tick.</remarks>
     public const int PortQueueSize = 16;
 
     [ViewVariables]
-    private CharCircularQueue _consoleOutput = new(ProgrammableComputerBUIState.MaxOutputChars);
+    private CharCircularQueue _consoleOutput = new(ProgrammableComputerBuiState.MaxOutputChars);
     [ViewVariables]
-    private IntCircularQueue _consoleInputKeyCodes = new(ProgrammableComputerBUIState.MaxInputKeyCodes);
+    private IntCircularQueue _consoleInputKeyCodes = new(ProgrammableComputerBuiState.MaxInputKeyCodes);
 
     [ViewVariables]
     private Dictionary<int, IntCircularQueue> _inputPortQueues = new();
@@ -28,7 +28,7 @@ public sealed class VirtualCPUECSIOProvider(Entity<ProgrammableComputerHostCompo
     private Dictionary<int, IntCircularQueue> _outputPortQueues = new();
 
     // The below methods may be called from different threads. I should be concerned about thread safety.
-    public override bool TryWrite(int port, CPUMemoryCell message)
+    public override bool TryWrite(int port, CpuMemoryCell message)
     {
         switch (port)
         {
@@ -45,7 +45,7 @@ public sealed class VirtualCPUECSIOProvider(Entity<ProgrammableComputerHostCompo
             {
                 var portNumber = port - FirstPinPort;
                 if (portNumber >= ent.Comp.OutputPorts)
-                    throw new CPUExecutionException(CPUErrorCode.InvalidPort);
+                    throw new CpuExecutionException(CpuErrorCode.InvalidPort);
 
                 lock (_outputPortQueues)
                 {
@@ -61,11 +61,11 @@ public sealed class VirtualCPUECSIOProvider(Entity<ProgrammableComputerHostCompo
             }
 
             default:
-                throw new CPUExecutionException(CPUErrorCode.InvalidPort);
+                throw new CpuExecutionException(CpuErrorCode.InvalidPort);
         }
     }
 
-    public override (bool success, CPUMemoryCell data) TryRead(int port)
+    public override (bool success, CpuMemoryCell data) TryRead(int port)
     {
         switch (port)
         {
@@ -73,26 +73,26 @@ public sealed class VirtualCPUECSIOProvider(Entity<ProgrammableComputerHostCompo
                 lock (_consoleInputKeyCodes)
                 {
                     if (_consoleInputKeyCodes.IsEmpty())
-                        return (false, CPUMemoryCell.Zero);
+                        return (false, CpuMemoryCell.Zero);
 
-                    return (true, CPUMemoryCell.FromInt32(_consoleInputKeyCodes.Dequeue()));
+                    return (true, CpuMemoryCell.FromInt32(_consoleInputKeyCodes.Dequeue()));
                 }
 
             case DiskPort:
                 // Disk IO is currently not implemented.
-                return (false, CPUMemoryCell.Zero);
+                return (false, CpuMemoryCell.Zero);
 
             // Ports 21..24 - check if pin 1..4 has inputs
             case >= FirstCheckInputPort:
             {
                 var portNumber = port - FirstCheckInputPort;
                 if (portNumber >= ent.Comp.InputPorts)
-                    throw new CPUExecutionException(CPUErrorCode.InvalidPort);
+                    throw new CpuExecutionException(CpuErrorCode.InvalidPort);
 
                 lock (_inputPortQueues)
                 {
                     var hasInput = _inputPortQueues.TryGetValue(portNumber, out var queue) && !queue.IsEmpty();
-                    return (true, hasInput ? CPUMemoryCell.One : CPUMemoryCell.Zero);
+                    return (true, hasInput ? CpuMemoryCell.One : CpuMemoryCell.Zero);
                 }
             }
 
@@ -101,19 +101,19 @@ public sealed class VirtualCPUECSIOProvider(Entity<ProgrammableComputerHostCompo
             {
                 var portNumber = port - FirstPinPort;
                 if (portNumber >= ent.Comp.InputPorts)
-                    throw new CPUExecutionException(CPUErrorCode.InvalidPort);
+                    throw new CpuExecutionException(CpuErrorCode.InvalidPort);
 
                 lock (_inputPortQueues)
                 {
                     if (!_inputPortQueues.TryGetValue(portNumber, out var queue) || queue.IsEmpty())
-                        return (false, CPUMemoryCell.Zero);
+                        return (false, CpuMemoryCell.Zero);
 
-                    return (true, CPUMemoryCell.FromInt32(queue.Dequeue()));
+                    return (true, CpuMemoryCell.FromInt32(queue.Dequeue()));
                 }
             }
 
             default:
-                throw new CPUExecutionException(CPUErrorCode.InvalidPort);
+                throw new CpuExecutionException(CpuErrorCode.InvalidPort);
         }
     }
 
@@ -181,7 +181,7 @@ public sealed class VirtualCPUECSIOProvider(Entity<ProgrammableComputerHostCompo
     /// <summary>
     ///     Try to write into a specific port. Note: this uses "raw" port numbers, which does not include console/disk ports (everything below FirstPinPort).
     /// </summary>
-    public bool TryWritePortInput(int port, CPUMemoryCell data)
+    public bool TryWritePortInput(int port, CpuMemoryCell data)
     {
         if (port < 0 || port >= ent.Comp.InputPorts)
             return false;

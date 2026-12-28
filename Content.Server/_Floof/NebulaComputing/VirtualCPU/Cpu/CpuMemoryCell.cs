@@ -7,10 +7,10 @@ namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 ///    A 4-byte register whose value can be interpreted as 32-bit integer, 32-bit float, or a character.
 /// </summary>
 [StructLayout(LayoutKind.Explicit)]
-public struct CPUMemoryCell
+public struct CpuMemoryCell
 {
-    public static CPUMemoryCell Zero => new();
-    public static CPUMemoryCell One => FromInt32(1);
+    public static CpuMemoryCell Zero => new();
+    public static CpuMemoryCell One => FromInt32(1);
 
     [FieldOffset(0)]
     public uint UInt32;
@@ -40,24 +40,24 @@ public struct CPUMemoryCell
     /// <remarks>Use with caution, may lose some bits of data.</remarks>
     public char Char => (char) Int32;
 
-    public CPUInstructionCell Instruction => CPUInstructionCell.FromUInt32(UInt32);
+    public CpuInstructionCell Instruction => CpuInstructionCell.FromUInt32(UInt32);
 
-    static CPUMemoryCell()
+    static CpuMemoryCell()
     {
-        var size = Marshal.SizeOf<CPUMemoryCell>();
-        var size2 = Marshal.SizeOf<CPUInstructionCell>();
+        var size = Marshal.SizeOf<CpuMemoryCell>();
+        var size2 = Marshal.SizeOf<CpuInstructionCell>();
         if (size != sizeof(int) || size2 != size)
             Logger.Error("CPU memory cell size constraint is violated. This lead to undefined behavior and may crash the game.");
     }
 
-    public static CPUMemoryCell FromUInt32(uint x) => new() { UInt32 = x };
+    public static CpuMemoryCell FromUInt32(uint x) => new() { UInt32 = x };
 
-    public static CPUMemoryCell FromInt32(int x) => new() { Int32 = x };
+    public static CpuMemoryCell FromInt32(int x) => new() { Int32 = x };
 
-    public static CPUMemoryCell FromSingle(float x) => new() { Single = x };
+    public static CpuMemoryCell FromSingle(float x) => new() { Single = x };
 
     /// <remarks>Use with caution, may lose some bits of data.</remarks>
-    public static CPUMemoryCell FromChar(char x) => new() { Int32 = x };
+    public static CpuMemoryCell FromChar(char x) => new() { Int32 = x };
 
     // Mostly for debugging via VV
     public override string ToString() => $"{Int32:x8} | c {Char} | f {Single}";

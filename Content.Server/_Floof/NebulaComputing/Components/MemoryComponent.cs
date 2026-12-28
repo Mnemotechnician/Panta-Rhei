@@ -26,7 +26,7 @@ public sealed partial class MemoryComponent : Component
     ///     The actual memory of the computer. Created at runtime. Which fields are initialized depends on the <see cref="Kind"/>.
     /// </summary>
     [NonSerialized]
-    public CPUMemoryCell[]? RandomAccessData, PersistentData;
+    public CpuMemoryCell[]? RandomAccessData, PersistentData;
 }
 
 [Serializable, Flags]

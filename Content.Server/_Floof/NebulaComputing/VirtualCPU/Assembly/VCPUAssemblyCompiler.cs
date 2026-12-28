@@ -1,11 +1,13 @@
 using System.Text;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
-
+using Content.Shared._Floof.NebulaComputing.Compilers;
 
 namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;
 
+// Shorthands
 using IS = InstructionSet;
-using DL = CPUInstructionCell.DataLocation;
+using DL = CpuInstructionCell.DataLocation;
+using BS = BinaryOperationType;
 
 // Shush
 // ReSharper disable BadControlBracesLineBreaks
@@ -15,7 +17,7 @@ using DL = CPUInstructionCell.DataLocation;
 ///    Compiles assembly code into the binary format.
 ///    Not thread-safe. Use sparingly.
 /// </summary>
-public sealed class VCPUAssemblyCompiler
+public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
 {
     private static readonly Dictionary<string, byte> SimpleInstructions = new()
     {
@@ -27,45 +29,45 @@ public sealed class VCPUAssemblyCompiler
 
     private static readonly Dictionary<string, byte> BinaryOperations = new()
     {
-        {"add",  (byte) BinaryOperationType.Add},
-        {"fadd", (byte) ((byte) BinaryOperationType.Add | 0x80)},
-        {"sub",  (byte) BinaryOperationType.Sub},
-        {"fsub", (byte) ((byte) BinaryOperationType.Sub | 0x80)},
-        {"mul",  (byte) BinaryOperationType.Mul},
-        {"fmul", (byte) ((byte) BinaryOperationType.Mul | 0x80)},
-        {"div",  (byte) BinaryOperationType.Div},
-        {"fdiv", (byte) ((byte) BinaryOperationType.Div | 0x80)},
-        {"mod",  (byte) BinaryOperationType.Mod},
-        {"fmod", (byte) ((byte) BinaryOperationType.Mod | 0x80)},
-        {"and",  (byte) BinaryOperationType.And},
-        {"or",   (byte) BinaryOperationType.Or},
-        {"xor",  (byte) BinaryOperationType.Xor},
-        {"fpow", (byte) ((byte) BinaryOperationType.Pow | 0x80)}
+        {"add",  (byte) BS.Add},
+        {"fadd", (byte) BS.Add | 0x80},
+        {"sub",  (byte) BS.Sub},
+        {"fsub", (byte) BS.Sub | 0x80},
+        {"mul",  (byte) BS.Mul},
+        {"fmul", (byte) BS.Mul | 0x80},
+        {"div",  (byte) BS.Div},
+        {"fdiv", (byte) BS.Div | 0x80},
+        {"mod",  (byte) BS.Mod},
+        {"fmod", (byte) BS.Mod | 0x80},
+        {"and",  (byte) BS.And},
+        {"or",   (byte) BS.Or},
+        {"xor",  (byte) BS.Xor},
+        {"fpow", (byte) BS.Pow | 0x80}
     };
 
     private static readonly Dictionary<string, byte> UnaryOperations = new()
     {
         {"neg",    (byte) UnaryOperationType.Neg},
-        {"fneg",   (byte) ((byte) UnaryOperationType.Neg | 0x80)},
+        {"fneg",   (byte) UnaryOperationType.Neg | 0x80},
         {"abs",    (byte) UnaryOperationType.Abs},
-        {"fabs",   (byte) ((byte) UnaryOperationType.Abs | 0x80)},
+        {"fabs",   (byte) UnaryOperationType.Abs | 0x80},
         {"not",    (byte) UnaryOperationType.Not},
-        {"fsqrt",  (byte) ((byte) UnaryOperationType.Sqrt | 0x80)},
-        {"fsin",   (byte) ((byte) UnaryOperationType.Sin | 0x80)},
-        {"fcos",   (byte) ((byte) UnaryOperationType.Cos | 0x80)},
-        {"ftan",   (byte) ((byte) UnaryOperationType.Tan | 0x80)},
-        {"fasin",  (byte) ((byte) UnaryOperationType.Asin | 0x80)},
-        {"facos",  (byte) ((byte) UnaryOperationType.Acos | 0x80)},
-        {"fatan",  (byte) ((byte) UnaryOperationType.Atan | 0x80)},
+        {"fsqrt",  (byte) UnaryOperationType.Sqrt | 0x80},
+        {"fsin",   (byte) UnaryOperationType.Sin | 0x80},
+        {"fcos",   (byte) UnaryOperationType.Cos | 0x80},
+        {"ftan",   (byte) UnaryOperationType.Tan | 0x80},
+        {"fasin",  (byte) UnaryOperationType.Asin | 0x80},
+        {"facos",  (byte) UnaryOperationType.Acos | 0x80},
+        {"fatan",  (byte) UnaryOperationType.Atan | 0x80},
         {"inc",    (byte) UnaryOperationType.Inc},
-        {"finc",   (byte) ((byte) UnaryOperationType.Inc | 0x80)},
+        {"finc",   (byte) UnaryOperationType.Inc | 0x80},
         {"dec",    (byte) UnaryOperationType.Dec},
-        {"fdec",   (byte) ((byte) UnaryOperationType.Dec | 0x80)},
-        {"ffloor", (byte) ((byte) UnaryOperationType.Floor | 0x80)},
-        {"fceil",  (byte) ((byte) UnaryOperationType.Ceil | 0x80)},
-        {"fround", (byte) ((byte) UnaryOperationType.Round | 0x80)},
-        {"ftrunc", (byte) ((byte) UnaryOperationType.Trunc | 0x80)},
-        {"flog",   (byte) ((byte) UnaryOperationType.Log | 0x80)}
+        {"fdec",   (byte) UnaryOperationType.Dec | 0x80},
+        {"ffloor", (byte) UnaryOperationType.Floor | 0x80},
+        {"fceil",  (byte) UnaryOperationType.Ceil | 0x80},
+        {"fround", (byte) UnaryOperationType.Round | 0x80},
+        {"ftrunc", (byte) UnaryOperationType.Trunc | 0x80},
+        {"flog",   (byte) UnaryOperationType.Log | 0x80}
     };
 
     private string _input = default!;
@@ -82,20 +84,19 @@ public sealed class VCPUAssemblyCompiler
     private string? _startSectionName;
     private Section? CurrentSection = null;
 
+
     /// <summary>
     ///     Not null after Compile() is called if there were any errors during compilation.
     /// </summary>
-    public List<string>? Errors;
+    public override List<string>? Errors { get; protected set; }
     /// <summary>
     ///     Not null after Compile() is called.
     /// </summary>
     public List<int>? Output;
 
-    public bool Errored => Errors is not null && Errors.Count > 0;
-
-    public Result Compile(string input)
+    public override void Reset()
     {
-        _input = input;
+        _input = default!;
         _pos = 0;
         _output.Clear();
         _errors.Clear();
@@ -103,19 +104,28 @@ public sealed class VCPUAssemblyCompiler
         _labels.Clear();
         _labelledAddresses.Clear();
         _startSectionName = null;
+        CurrentSection = null;
+        Errors = null;
+        Output = null;
+    }
+
+    public override CompilationResult Compile(string input)
+    {
+        Reset();
+        _input = input;
 
         // Read the input and parse it
         while (_pos < _input.Length) {
             TopLevelStatement();
 
             if (_errors.Count > 9) {
-                _errors.Add("Too many errors. Stopping compilation.");
+                _errors.Add("Too many errors. Aborting compilation.");
                 break;
             }
         }
 
         if (Errored)
-            return Result.Failure;
+            return CompilationResult.Failure;
 
         // Resolve labels
         foreach (var (jumpAddr, label) in _labelledAddresses)
@@ -131,22 +141,22 @@ public sealed class VCPUAssemblyCompiler
         }
 
         if (Errored)
-            return Result.Failure;
+            return CompilationResult.Failure;
 
         // Find the main section
         Section? startSection = null;
         if (_startSectionName == null)
             _errors.Add("No start section specified. Specify one with .start <name>");
-        else if (_sections.Find(it => it.Name == _startSectionName) is not {} _startSection)
-            _errors.Add($"Start section {_startSectionName} does not exist.");
+        else if (_sections.Find(it => it.Name == _startSectionName) is not {} maybeStartSection)
+            _errors.Add($"Start section \"{_startSectionName}\" does not exist.");
         else
-            startSection = _startSection;
+            startSection = maybeStartSection;
 
         Output = _output;
         Errors = _errors.Count > 0 ? _errors : null;
 
         if (Errored)
-            return Result.Failure;
+            return CompilationResult.Failure;
 
         return new(true, _output.ToArray(), (uint) startSection!.StartAddress);
     }
@@ -333,7 +343,7 @@ public sealed class VCPUAssemblyCompiler
                 // ARRAY SUPPORT HOLY SHIT
                 do {
                     if (name == "int") {
-                        var init = CPUMemoryCell.FromInt32(Integer() ?? 0);
+                        var init = CpuMemoryCell.FromInt32(Integer() ?? 0);
                         Write(init.Int32);
                     } else if (name == "char") {
                         // This one supports both strings and single characters
@@ -347,7 +357,7 @@ public sealed class VCPUAssemblyCompiler
                             str = "???";
                         }
                     } else {
-                        var init = CPUMemoryCell.FromSingle(Float() ?? 0f);
+                        var init = CpuMemoryCell.FromSingle(Float() ?? 0f);
                         Write(init.Int32);
                     }
                 } while (Match(","));
@@ -393,7 +403,7 @@ public sealed class VCPUAssemblyCompiler
         for (var i = 0; i < operands.Length; i++)
             locations |= (byte) ((byte) operands[i].Location << (i * 2));
 
-        Write(unchecked((int) new CPUInstructionCell {
+        Write(unchecked((int) new CpuInstructionCell {
             RawOpcode = (byte) instruction,
             DataLocationSpecifiers = locations,
             Reserved2 = reserved
@@ -495,7 +505,7 @@ public sealed class VCPUAssemblyCompiler
     ///     Encodes a register reference, optionally with an offset and a bitshift.
     /// </summary>
     private static int RegisterOperand(CpuRegister register, short offset = 0, byte shift = 0) =>
-        new CPUMemoryCell { Byte1 = (byte) register, Middle = offset, Byte4 = shift }.Int32;
+        new CpuMemoryCell { Byte1 = (byte) register, Middle = offset, Byte4 = shift }.Int32;
 
     private void EndOfStatement()
     {
@@ -730,13 +740,14 @@ public sealed class VCPUAssemblyCompiler
 
     private void Write(int value) => _output.Add(value);
 
-    public void Error(string message, int addr = -1)
+    public override void Error(string message, int addr = -1)
     {
         if (addr == -1)
             addr = _pos;
 
         var (line, pos) = GetLineNumberAndPosAt(addr);
         _errors.Add($"{message} at {line}:{pos}.");
+        Errors = _errors;
     }
 
     private record struct Operand(DL Location, int Value, string? Label = null);
@@ -754,12 +765,4 @@ public sealed class VCPUAssemblyCompiler
         public Section? inSection = inSection;
     }
 
-    public record struct Result(bool success, int[]? code, uint entryPoint)
-    {
-        public bool success = success;
-        public int[]? code = code;
-        public uint entryPoint = entryPoint;
-
-        public static Result Failure => new(false, null, 0);
-    }
 }

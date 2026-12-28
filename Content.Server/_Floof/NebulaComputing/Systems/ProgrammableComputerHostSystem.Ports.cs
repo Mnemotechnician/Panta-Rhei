@@ -56,7 +56,7 @@ public sealed partial class ProgrammableComputerHostSystem
         foreach (var ent in updates)
         {
             // Read everything from their ports
-            var messages = ent.Comp.IOProvider?.GetAndClearPortOutputs();
+            var messages = ent.Comp.IoProvider?.GetAndClearPortOutputs();
             if (messages == null)
                 continue;
 
@@ -107,7 +107,7 @@ public sealed partial class ProgrammableComputerHostSystem
         else
             msg = 1; // Default is 1 for things like remote signallers and similar.
 
-        ent.Comp.IOProvider?.TryWritePortInput(portNumber - 1, CPUMemoryCell.FromInt32(msg));
+        ent.Comp.IoProvider?.TryWritePortInput(portNumber - 1, CpuMemoryCell.FromInt32(msg));
     }
 
     private void SetupPorts(Entity<ProgrammableComputerHostComponent> ent)

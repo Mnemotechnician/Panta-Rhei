@@ -9,7 +9,7 @@ namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 ///    A subset of CPUMemoryCell, an interpretation of a CPU cell that stores additional info.
 /// </summary>
 [StructLayout(LayoutKind.Explicit)]
-public struct CPUInstructionCell
+public struct CpuInstructionCell
 {
     [FieldOffset(0)]
     public uint UInt32;
@@ -42,7 +42,7 @@ public struct CPUInstructionCell
     public byte Reserved2;
 
     public InstructionSet OpCode => (InstructionSet) RawOpcode;
-    public CPUMemoryCell Cell => CPUMemoryCell.FromUInt32(UInt32);
+    public CpuMemoryCell Cell => CpuMemoryCell.FromUInt32(UInt32);
 
     /// <summary>
     ///     Given the argument number (between 0 and 3 - instructions don't support more than 4 formal arguments),
@@ -69,7 +69,7 @@ public struct CPUInstructionCell
         return (byte) ((int) arg1 | ((int) arg2 << 2) | ((int) arg3 << 4) | ((int) arg4 << 6));
     }
 
-    public static CPUInstructionCell FromUInt32(uint value) => new() { UInt32 = value };
+    public static CpuInstructionCell FromUInt32(uint value) => new() { UInt32 = value };
 
     public override string ToString() => $"[{OpCode} | {DataLocationSpecifiers} | {Reserved2}]";
 

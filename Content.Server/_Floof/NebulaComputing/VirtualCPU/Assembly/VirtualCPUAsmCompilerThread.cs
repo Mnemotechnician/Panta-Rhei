@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Util;
+using Content.Shared._Floof.NebulaComputing.Compilers;
 using ThreadState = System.Threading.ThreadState;
 
 
@@ -10,7 +11,7 @@ namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;
 
 
 // TODO: code duplication? perhaps extract a base class
-public sealed class VirtualCPUAsmCompilerThread
+public sealed class VirtualCpuAsmCompilerThread
 {
     public const int MaxTimeToCompile = 1000;
 
@@ -60,13 +61,13 @@ public sealed class VirtualCPUAsmCompilerThread
     /// <summary>
     ///     Enqueues a compiler job. The callback will be invoked on the game thread.
     /// </summary>
-    public void EnqueueJob(EntityUid ent, string source, Action<AssemblerJob> callback)
+    public void EnqueueJob(EntityUid ent, string source, CompilerBase compiler, Action<AssemblerJob> callback)
     {
         lock (_jobs)
         {
             // Cancel all pending jobs on this entity
             _jobs.RemoveAll(it => it.Entity == ent);
-            _jobs.Add(new(ent, source, callback));
+            _jobs.Add(new(ent, source, compiler, callback));
         }
     }
 
@@ -123,7 +124,7 @@ public sealed class VirtualCPUAsmCompilerThread
                 #pragma warning disable RA0004
                 job.Result = task.IsCompletedSuccessfully
                     ? task.Result
-                    : VCPUAssemblyCompiler.Result.Failure;
+                    : CompilationResult.Failure;
                 #pragma warning restore RA0004
 
                 lock (_finishedJobs)
@@ -147,13 +148,14 @@ public sealed class VirtualCPUAsmCompilerThread
     public sealed class AssemblerJob(
         EntityUid ent,
         string source,
+        CompilerBase compiler,
         Action<AssemblerJob> callback)
     {
         public EntityUid Entity => ent;
         public string Source => source;
-        public VCPUAssemblyCompiler Compiler = new();
+        public CompilerBase Compiler => compiler;
         internal Action<AssemblerJob> Callback => callback;
 
-        public VCPUAssemblyCompiler.Result? Result;
+        public CompilationResult? Result;
     }
 }

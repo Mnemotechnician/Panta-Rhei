@@ -12,7 +12,7 @@ namespace Content.Server._Floof.NebulaComputing.Components;
 [RegisterComponent, Access(typeof(ProgrammableComputerHostSystem), typeof(VirtualCPUIOProvider), Other = AccessPermissions.Read)]
 public sealed partial class ProgrammableComputerHostComponent : Component
 {
-    public const string CPUContainerName = "cpu", MemoryContainerName = "memory", StorageContainerName = "storage";
+    public const string CpuContainerName = "cpu", MemoryContainerName = "memory", StorageContainerName = "storage";
 
     // References for easier future usage
     [NonSerialized, ViewVariables]
@@ -22,35 +22,25 @@ public sealed partial class ProgrammableComputerHostComponent : Component
     public int OutputPorts, InputPorts;
 
     [NonSerialized, ViewVariables]
-    public Entity<CPUComponent>? CPU;
+    public Entity<CpuComponent>? Cpu;
 
     [NonSerialized, ViewVariables]
     public Entity<MemoryComponent>? Memory, Storage;
 
     [NonSerialized, ViewVariables]
-    public VirtualCPUECSIOProvider? IOProvider;
+    public VirtualCpuEcsIoProvider? IoProvider;
 
     // Shorthands
     [ViewVariables]
-    public CPUMemoryCell[]? MemoryData => Memory?.Comp.RandomAccessData;
+    public CpuMemoryCell[]? MemoryData => Memory?.Comp.RandomAccessData;
 
     [ViewVariables]
-    public CPUMemoryCell[]? StorageData => Storage?.Comp.PersistentData;
+    public CpuMemoryCell[]? StorageData => Storage?.Comp.PersistentData;
 
     #region UI
 
     [DataField]
-    public TimeSpan NextBUIUpdate = TimeSpan.Zero;
-
-    #endregion
-
-    #region Assembler
-
-    [DataField]
-    public string? AssemblerCode;
-
-    [NonSerialized]
-    public bool IsActivelyAssembling = false;
+    public TimeSpan NextBuiUpdate = TimeSpan.Zero;
 
     #endregion
 }

@@ -26,7 +26,7 @@
   components:
   - type: Sprite
     state: cpu-basic
-  - type: CPU
+  - type: Cpu
     instructionRate: 1000 # Per second
   - type: Tag
     tags: [ComputerCPU]

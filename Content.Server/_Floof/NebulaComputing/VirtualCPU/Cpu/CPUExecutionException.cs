@@ -2,14 +2,14 @@ namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 
 
 // ReSharper disable once InconsistentNaming   shut up!!!!
-public sealed class CPUExecutionException(CPUErrorCode code) : Exception
+public sealed class CpuExecutionException(CpuErrorCode code) : Exception
 {
-    public CPUErrorCode ErrorCode = code;
+    public CpuErrorCode ErrorCode = code;
 }
 
 
 // ReSharper disable once InconsistentNaming   shut up!!!!
-public enum CPUErrorCode : byte
+public enum CpuErrorCode : byte
 {
     IllegalInstruction = 0x01,
     SegmentationFault  = 0x02,

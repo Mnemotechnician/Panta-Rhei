@@ -6,8 +6,8 @@ using static Content.Tests.Server._Floof.NebulaComputing.VirtualCpuTestUtil;
 namespace Content.Tests.Server._Floof.NebulaComputing;
 
 [TestFixture]
-[TestOf(typeof(VCPUAssemblyCompiler))]
-public sealed class VcpuAssemblyCompilerTest
+[TestOf(typeof(VirtualCpuAssemblyCompiler))]
+public sealed class VirtualCpuAssemblyCompilerTest
 {
     [Test]
     public void TestSimpleAssembly()
@@ -128,7 +128,7 @@ public sealed class VcpuAssemblyCompilerTest
         Assert.That(code[2], Is.EqualTo('B'));
         Assert.That(code[3], Is.EqualTo('C'));
         Assert.That(code[4], Is.EqualTo(0));
-        Assert.That(code[5], Is.EqualTo(CPUMemoryCell.FromSingle(3.5f).Int32));
+        Assert.That(code[5], Is.EqualTo(CpuMemoryCell.FromSingle(3.5f).Int32));
     }
 
     [Test]
@@ -140,11 +140,11 @@ public sealed class VcpuAssemblyCompilerTest
             }
             """;
 
-        var compiler = new VCPUAssemblyCompiler();
+        var compiler = new VirtualCpuAssemblyCompiler();
         var result = compiler.Compile(asm);
 
-        Assert.That(result.success, Is.False);
-        Assert.That(result.code, Is.Null);
+        Assert.That(result.Success, Is.False);
+        Assert.That(result.Code, Is.Null);
         Assert.That(compiler.Errored, Is.True);
         Assert.That(compiler.Errors, Has.Some.Contains("No start section specified"));
     }
@@ -159,12 +159,12 @@ public sealed class VcpuAssemblyCompilerTest
             }
             """;
 
-        var compiler = new VCPUAssemblyCompiler();
+        var compiler = new VirtualCpuAssemblyCompiler();
         var result = compiler.Compile(asm);
 
-        Assert.That(result.success, Is.False);
+        Assert.That(result.Success, Is.False);
         Assert.That(compiler.Errored, Is.True);
-        Assert.That(compiler.Errors, Has.Some.Contains("Start section main does not exist"));
+        Assert.That(compiler.Errors, Has.Some.Contains("Start section \"main\" does not exist"));
     }
 
     [Test]
@@ -178,10 +178,10 @@ public sealed class VcpuAssemblyCompilerTest
             }
             """;
 
-        var compiler = new VCPUAssemblyCompiler();
+        var compiler = new VirtualCpuAssemblyCompiler();
         var result = compiler.Compile(asm);
 
-        Assert.That(result.success, Is.False);
+        Assert.That(result.Success, Is.False);
         Assert.That(compiler.Errored, Is.True);
         Assert.That(compiler.Errors, Has.Some.Contains("Unknown instruction frobnicate"));
     }
@@ -197,10 +197,10 @@ public sealed class VcpuAssemblyCompilerTest
             }
             """;
 
-        var compiler = new VCPUAssemblyCompiler();
+        var compiler = new VirtualCpuAssemblyCompiler();
         var result = compiler.Compile(asm);
 
-        Assert.That(result.success, Is.False);
+        Assert.That(result.Success, Is.False);
         Assert.That(compiler.Errored, Is.True);
         Assert.That(compiler.Errors, Has.Some.Contains("Label nowhere does not exist"));
     }

@@ -6,11 +6,11 @@ using Robust.Client.UserInterface;
 namespace Content.Client._Floof.NebulaComputing.UI;
 
 
-public sealed class ProgrammableComputerBUI : BoundUserInterface
+public sealed class ProgrammableComputerBui : BoundUserInterface
 {
     [ViewVariables] public ProgrammableComputerWindow? Window;
 
-    public ProgrammableComputerBUI(EntityUid owner, Enum uiKey) : base(owner, uiKey) { }
+    public ProgrammableComputerBui(EntityUid owner, Enum uiKey) : base(owner, uiKey) { }
 
     protected override void Open()
     {
@@ -20,7 +20,6 @@ public sealed class ProgrammableComputerBUI : BoundUserInterface
         {
             Window = this.CreateWindow<ProgrammableComputerWindow>();
             Window.OnAction += OnAction;
-            Window.Assembler.OnRunRequested += OnAssemblerRun;
         }
 
         Window.Open();
@@ -28,15 +27,12 @@ public sealed class ProgrammableComputerBUI : BoundUserInterface
 
     protected override void UpdateState(BoundUserInterfaceState state)
     {
-        if (state is not ProgrammableComputerBUIState pcState || Window is null)
+        if (state is not ProgrammableComputerBuiState pcState || Window is null)
             return;
 
         Window.Populate(pcState);
         Window.Console.Populate(pcState);
-        Window.Assembler.Populate(pcState);
     }
 
-    private void OnAction(PCActionRequest.Action action) => SendMessage(new PCActionRequest { Act = action });
-
-    private void OnAssemblerRun(string code, bool toRun) => SendMessage(new AssemblerRunRequest { Code = code, Run = toRun });
+    private void OnAction(PcActionRequest.Action action) => SendMessage(new PcActionRequest { Act = action });
 }

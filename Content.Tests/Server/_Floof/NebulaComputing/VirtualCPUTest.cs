@@ -6,7 +6,7 @@ namespace Content.Tests.Server._Floof.NebulaComputing;
 
 // Shorthands for convenience
 using IS = InstructionSet;
-using DL = CPUInstructionCell.DataLocation;
+using DL = CpuInstructionCell.DataLocation;
 using JT = JumpType;
 using BOT = BinaryOperationType;
 using UOT = UnaryOperationType;
@@ -145,13 +145,13 @@ public sealed class VirtualCpuTest
         ];
 
         var cpu = CreateTestCpu(0, program);
-        CPUErrorCode? ec = null;
+        CpuErrorCode? ec = null;
         cpu.ErrorHandler += (errorCode, _) => ec = errorCode;
 
         cpu.ProcessTicks(100);
 
         Assert.That(cpu.Halted, Is.True);
-        Assert.That(ec, Is.EqualTo(CPUErrorCode.DivisionByZero));
+        Assert.That(ec, Is.EqualTo(CpuErrorCode.DivisionByZero));
         Assert.That((cpu.IOProvider as ConsoleIoProvider)?.CombinedOutput, Is.Empty);
     }
 
@@ -166,12 +166,12 @@ public sealed class VirtualCpuTest
         ];
 
         var cpu = CreateTestCpu(0, program);
-        CPUErrorCode? ec = null;
+        CpuErrorCode? ec = null;
         cpu.ErrorHandler += (errorCode, _) => ec = errorCode;
 
         cpu.ProcessTicks(100);
 
         Assert.That(cpu.Halted, Is.True);
-        Assert.That(ec, Is.EqualTo(CPUErrorCode.SegmentationFault));
+        Assert.That(ec, Is.EqualTo(CpuErrorCode.SegmentationFault));
     }
 }

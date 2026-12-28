@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Content.Server._Floof.NebulaComputing.Components;
 using Content.Server._Floof.NebulaComputing.VirtualCPU;
-using Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 using Content.Server.GameTicking;
 using Content.Shared.GameTicking;
@@ -22,16 +21,15 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedContainerSystem _container = default!;
 
-    private readonly VirtualCPUExecutorThread _executorThread = new();
-    private readonly VirtualCPUAsmCompilerThread _asmCompilerThread = new();
+    private readonly VirtualCpuExecutorThread _executorThread = new();
 
     public override void Initialize()
     {
         SubscribeLocalEvent<PostGameMapLoad>(OnGameStart);
         SubscribeLocalEvent<RoundRestartCleanupEvent>(OnGameRestart);
 
-        SubscribeLocalEvent<CPUComponent, ComponentShutdown>(OnCPUShuttingDown);
-        SubscribeLocalEvent<CPUComponent, EntGotRemovedFromContainerMessage>(OnCPURemoved);
+        SubscribeLocalEvent<CpuComponent, ComponentShutdown>(OnCPUShuttingDown);
+        SubscribeLocalEvent<CpuComponent, EntGotRemovedFromContainerMessage>(OnCPURemoved);
         SubscribeLocalEvent<ProgrammableComputerHostComponent, PowerChangedEvent>(OnPowerChanged);
 
         InitializePortsHandling();
@@ -40,42 +38,37 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
 
     public override void Update(float frameTime)
     {
-        _asmCompilerThread.Update();
-
         UpdatePorts(frameTime);
         UpdateUI(frameTime);
     }
 
     private void OnGameStart(PostGameMapLoad ev)
     {
-        if (_executorThread.Running || _asmCompilerThread.Running)
+        if (_executorThread.Running)
         {
-            Log.Warning("Executor or asm thread is already running? Attempting to stop it.");
+            Log.Warning("Executor thread is already running? Attempting to stop it.");
             _executorThread.Stop();
-            _asmCompilerThread.Stop();
         }
 
         _executorThread.Start();
-        _asmCompilerThread.Start();
     }
 
     private void OnGameRestart(RoundRestartCleanupEvent ev)
     {
         _executorThread.Stop();
-        _asmCompilerThread.Stop();
     }
 
-    private void OnCPUShuttingDown(Entity<CPUComponent> ent, ref ComponentShutdown args)
+    private void OnCPUShuttingDown(Entity<CpuComponent> ent, ref ComponentShutdown args)
     {
         // This should ideally never happen
         if (ent.Comp.Executor is { } executor)
-            _executorThread.RemoveProcessedCPU(executor);
+            _executorThread.RemoveProcessedCpu(executor);
     }
 
-    private void OnCPURemoved(Entity<CPUComponent> ent, ref EntGotRemovedFromContainerMessage args)
+    private void OnCPURemoved(Entity<CpuComponent> ent, ref EntGotRemovedFromContainerMessage args)
     {
         if (ent.Comp.Executor is { } executor)
-            _executorThread.RemoveProcessedCPU(executor);
+            _executorThread.RemoveProcessedCpu(executor);
     }
 
     private void OnPowerChanged(Entity<ProgrammableComputerHostComponent> ent, ref PowerChangedEvent args)
@@ -84,8 +77,8 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
             return;
 
         // Reset the executor
-        if (ent.Comp.CPU?.Comp.Executor is {} executor)
-            _executorThread.RemoveProcessedCPU(executor);
+        if (ent.Comp.Cpu?.Comp.Executor is {} executor)
+            _executorThread.RemoveProcessedCpu(executor);
 
         // RAM is currently unaffected because there's no way to write programs to the disk.
         // if (ent.Comp.Memory?.Comp?.RandomAccessData is { } memory)
@@ -118,25 +111,25 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
         }
 
         // Step 1. Resolve the CPU specs
-        if (TryComp<CPUComponent>(ent, out var builtInCPU))
+        if (TryComp<CpuComponent>(ent, out var builtInCPU))
         {
-            ent.Comp.CPU = (ent.Owner, builtInCPU);
+            ent.Comp.Cpu = (ent.Owner, builtInCPU);
         }
         else
         {
-            if (!TryGetContainerSlot(ProgrammableComputerHostComponent.CPUContainerName, out var externalCPUEnt))
+            if (!TryGetContainerSlot(ProgrammableComputerHostComponent.CpuContainerName, out var externalCPUEnt))
             {
                 error = "programmable-computer-error-no-cpu";
                 return false;
             }
 
-            if (!TryComp<CPUComponent>(externalCPUEnt, out var externalCPU))
+            if (!TryComp<CpuComponent>(externalCPUEnt, out var externalCPU))
             {
                 error = "programmable-computer-error-bad-cpu";
                 return false;
             }
 
-            ent.Comp.CPU = (externalCPUEnt.Value, externalCPU);
+            ent.Comp.Cpu = (externalCPUEnt.Value, externalCPU);
         }
 
         // Step 2. Resolve the memory specs
@@ -170,42 +163,42 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
         }
 
         // Step 4. Reset the memory if requested or necessary
-        ref CPUMemoryCell[]?
+        ref CpuMemoryCell[]?
             memory = ref ent.Comp.Memory.Value.Comp.RandomAccessData,
             storage = ref ent.Comp.Storage.Value.Comp.PersistentData;
 
-        ref var executor = ref ent.Comp.CPU.Value.Comp.Executor;
+        ref var executor = ref ent.Comp.Cpu.Value.Comp.Executor;
         var firstRun = !ent.Comp.SetupDone;
 
         if (resetNonPersistent || firstRun || memory is null)
-            memory = new CPUMemoryCell[ent.Comp.Memory.Value.Comp.Capacity];
+            memory = new CpuMemoryCell[ent.Comp.Memory.Value.Comp.Capacity];
 
-        ent.Comp.IOProvider ??= new VirtualCPUECSIOProvider(ent, this);
+        ent.Comp.IoProvider ??= new VirtualCpuEcsIoProvider(ent, this);
 
         if (executor is null || resetNonPersistent)
         {
             if (executor is {} oldExecutor)
-                _executorThread.RemoveProcessedCPU(oldExecutor);
+                _executorThread.RemoveProcessedCpu(oldExecutor);
 
             firstRun = true;
             executor = new(
-                new VirtualCPUECSDataProvider(ent.Comp),
-                ent.Comp.IOProvider);
-            var stackSize = Math.Min(ent.Comp.CPU.Value.Comp.StackSize, ent.Comp.Memory.Value.Comp.Capacity);
+                new VirtualCpuEcsDataProvider(ent.Comp),
+                ent.Comp.IoProvider);
+            var stackSize = Math.Min(ent.Comp.Cpu.Value.Comp.StackSize, ent.Comp.Memory.Value.Comp.Capacity);
             executor.StackSize = (uint) stackSize;
             executor.StackBeginAddr = (uint) (ent.Comp.Memory.Value.Comp.Capacity - stackSize);
             executor.Halted = true;
-            executor.InstructionRate = ent.Comp.CPU.Value.Comp.InstructionRate;
+            executor.InstructionRate = ent.Comp.Cpu.Value.Comp.InstructionRate;
             executor.ErrorHandler += (code, pos) =>
             {
                 WriteLog(ent, $"[E] CPU encountered error: {code} @ 0x{pos:x8}");
             };
 
-            _executorThread.AddProcessedCPU(executor);
+            _executorThread.AddProcessedCpu(executor);
         }
 
         if (resetPersistent || firstRun || storage is null)
-            storage = new CPUMemoryCell[ent.Comp.Storage.Value.Comp.Capacity];
+            storage = new CpuMemoryCell[ent.Comp.Storage.Value.Comp.Capacity];
 
         SetupPorts(ent);
 
@@ -214,54 +207,62 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
         return true;
     }
 
-    public void CompileAndSetAssembly(Entity<ProgrammableComputerHostComponent> ent, string code, bool toRun, bool saveCode = true)
+    /// <summary>
+    ///     Loads a compiled program into the computer's RAM and points the CPU at its entry point.
+    ///     The CPU is left halted; use <see cref="TryStartProgram"/> to run the program.
+    /// </summary>
+    public bool TryLoadProgram(
+        Entity<ProgrammableComputerHostComponent> ent,
+        int[] code,
+        uint entryPoint,
+        out string? error)
     {
-        WriteLog(ent, $"[I] Compiling... {code.Length} bytes. {(toRun ? "Will run the code afterwards." : "")}");
-
-        if (saveCode)
-            ent.Comp.AssemblerCode = code;
-
-        ent.Comp.IsActivelyAssembling = true;
-        _asmCompilerThread.EnqueueJob(ent, code, job =>
+        if (ent.Comp.MemoryData is not { } memory)
         {
-            ent.Comp.IsActivelyAssembling = false;
-            if (TerminatingOrDeleted(ent))
-                return;
+            error = "the computer has no memory";
+            return false;
+        }
 
-            // This should be resumed on the game thread, so this is fine
-            if (job.Result is not { } result || ent.Comp.MemoryData is null)
-            {
-                WriteLog(ent, "[E] Compilation failed (unknown error)");
-                return;
-            }
+        if (ent.Comp.Cpu?.Comp is not { } cpu || cpu.Executor is not { } executor)
+        {
+            error = "the computer has no CPU";
+            return false;
+        }
 
-            if (!result.success || result.code is null)
-            {
-                WriteLog(ent, "[E] Compilation failed:");
-                foreach (var error in job.Compiler.Errors ?? [])
-                    WriteLog(ent, $"[E] {error}");
-                return;
-            }
+        if (code.Length > memory.Length)
+        {
+            error = $"the program is too large to fit in memory ({code.Length} cells, max {memory.Length})";
+            return false;
+        }
 
-            if (result.code.Length > ent.Comp.MemoryData.Length)
-                WriteLog(ent, "[W] Program completed successfully, but the result is too long to fit in the memory! Result will be truncated; code integrity is not guaranteed.");
+        MemCopy(memory, 0, code, 0);
 
-            MemCopy(ent.Comp.MemoryData, 0, result.code, 0);
+        executor.Halted = true;
+        _executorThread.RemoveProcessedCpu(executor);
+        executor.Reset(entryPoint);
+        executor.Halted = true;
+        cpu.EntryPoint = entryPoint;
 
-            if (ent.Comp.CPU?.Comp is {} cpu)
-            {
-                cpu.Executor?.Reset(result.entryPoint);
-                cpu.EntryPoint = result.entryPoint;
-
-                WriteLog(ent, "Compilation successful!");
-
-                if (toRun && cpu.Executor is {} executor)
-                    _executorThread.AddProcessedCPU(executor);
-            }
-        });
+        error = null;
+        return true;
     }
 
-    private static void MemCopy(CPUMemoryCell[] dst, int dstOffset, int[] src, int srcOffset)
+    /// <summary>
+    ///     Resumes execution of the currently loaded program on the computer.
+    /// </summary>
+    public bool TryStartProgram(Entity<ProgrammableComputerHostComponent> ent)
+    {
+        if (ent.Comp.Cpu?.Comp is not { } cpu || cpu.Executor is not { } executor)
+            return false;
+
+        if (executor.Halted)
+            executor.Reset(cpu.EntryPoint);
+
+        _executorThread.AddProcessedCpu(executor);
+        return true;
+    }
+
+    private static void MemCopy(CpuMemoryCell[] dst, int dstOffset, int[] src, int srcOffset)
     {
         var num = Math.Min(dst.Length - dstOffset, src.Length - srcOffset);
         // Fast memcopy when? C# doesn't allow it due to array type mismatch
@@ -273,15 +274,15 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
     /// <summary>
     ///     Overwrites the array with zeros.
     /// </summary>
-    public static void Nullify(CPUMemoryCell[] arr)
+    public static void Nullify(CpuMemoryCell[] arr)
     {
         for (var i = 0; i < arr.Length; ++i)
-            arr[i] = CPUMemoryCell.Zero;
+            arr[i] = CpuMemoryCell.Zero;
     }
 
     public void WriteLog(Entity<ProgrammableComputerHostComponent> ent, string data, bool trailingNewline = true)
     {
-        if (ent.Comp.IOProvider is not { } provider)
+        if (ent.Comp.IoProvider is not { } provider)
             return;
 
         if (trailingNewline)

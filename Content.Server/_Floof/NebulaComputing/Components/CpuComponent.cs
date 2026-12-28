@@ -6,7 +6,7 @@ namespace Content.Server._Floof.NebulaComputing.Components;
 ///     The CPU of a programmable computer.
 /// </summary>
 [RegisterComponent]
-public sealed partial class CPUComponent : Component
+public sealed partial class CpuComponent : Component
 {
     [DataField(required: true)]
     public int InstructionRate;

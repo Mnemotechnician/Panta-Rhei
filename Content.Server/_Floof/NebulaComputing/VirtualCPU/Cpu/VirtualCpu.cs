@@ -18,7 +18,7 @@ public sealed class VirtualCPU(
     public VirtualCPUIOProvider IOProvider = ioProvider;
 
     /// <summary>
-    ///     Instructions per second, for use in <see cref="VirtualCPUExecutorThread"/>
+    ///     Instructions per second, for use in <see cref="VirtualCpuExecutorThread"/>
     /// </summary>
     public int InstructionRate = 1;
 
@@ -27,16 +27,16 @@ public sealed class VirtualCPU(
     ///     Receives the error code and program counter as parameters.
     /// </summary>
     /// <remarks>Not guaranteed to be executed on the main game thread! Use with caution!</remarks>
-    public event Action<CPUErrorCode, uint>? ErrorHandler;
+    public event Action<CpuErrorCode, uint>? ErrorHandler;
 
     /// <summary>
     ///     A function to debug the CPU. Invoked on each tick with the current opcode as the parameter.
     ///     If it returns true, the processor waits on the instruction until it returns false.
     /// </summary>
     /// <remarks>Not guaranteed to be executed on the main game thread! Use with caution!</remarks>
-    public Func<CPUInstructionCell, bool>? Debugger;
+    public Func<CpuInstructionCell, bool>? Debugger;
 
-    public CPUMemoryCell[] Registers = new CPUMemoryCell[(int) CpuRegister.Count];
+    public CpuMemoryCell[] Registers = new CpuMemoryCell[(int) CpuRegister.Count];
 
     public uint ProgramCounter
     {
@@ -91,7 +91,7 @@ public sealed class VirtualCPU(
             {
                 ticks -= ExecuteInstruction();
             }
-            catch (CPUExecutionException e)
+            catch (CpuExecutionException e)
             {
                 Halted = true;
                 ErrorHandler?.Invoke(e.ErrorCode, previousPC);
@@ -122,9 +122,9 @@ public sealed class VirtualCPU(
         if (icell.OpCode > IS.MaxOpcode)
         {
             var err = icell.OpCode == IS.SectionBoundary
-                ? CPUErrorCode.SectionBoundary
-                : CPUErrorCode.IllegalInstruction;
-            throw new CPUExecutionException(err);
+                ? CpuErrorCode.SectionBoundary
+                : CpuErrorCode.IllegalInstruction;
+            throw new CpuExecutionException(err);
         }
 
         // Debug
@@ -274,7 +274,7 @@ public sealed class VirtualCPU(
         }
 
         // Should never happen
-        throw new CPUExecutionException(CPUErrorCode.IllegalInstruction);
+        throw new CpuExecutionException(CpuErrorCode.IllegalInstruction);
     }
 
     /// <summary>
@@ -284,77 +284,77 @@ public sealed class VirtualCPU(
     /// <param name="a">The first operand.</param>
     /// <param name="b">The second operand.</param>
     /// <param name="cost">The operational cost of the instruction.</param>
-    private CPUMemoryCell ExecuteBinaryOperation(byte type, CPUMemoryCell a, CPUMemoryCell b, out int cost)
+    private CpuMemoryCell ExecuteBinaryOperation(byte type, CpuMemoryCell a, CpuMemoryCell b, out int cost)
     {
         // 8th bit signifies the floating point mode. Doesn't apply to bitwise operations
         switch (type)
         {
             case (byte) BinaryOperationType.Add:
                 cost = 1;
-                return CPUMemoryCell.FromInt32(a.Int32 + b.Int32);
+                return CpuMemoryCell.FromInt32(a.Int32 + b.Int32);
 
             case (byte) BinaryOperationType.Add | 0x80:
                 cost = 1;
-                return CPUMemoryCell.FromSingle(a.Single + b.Single);
+                return CpuMemoryCell.FromSingle(a.Single + b.Single);
 
             case (byte) BinaryOperationType.Sub:
                 cost = 1;
-                return CPUMemoryCell.FromInt32(a.Int32 - b.Int32);
+                return CpuMemoryCell.FromInt32(a.Int32 - b.Int32);
 
             case (byte) BinaryOperationType.Sub | 0x80:
                 cost = 1;
-                return CPUMemoryCell.FromSingle(a.Single - b.Single);
+                return CpuMemoryCell.FromSingle(a.Single - b.Single);
 
             // Multiplication are division are more expensive, especially with floats
             case (byte) BinaryOperationType.Mul:
                 cost = 2;
-                return CPUMemoryCell.FromInt32(a.Int32 * b.Int32);
+                return CpuMemoryCell.FromInt32(a.Int32 * b.Int32);
 
             case (byte) BinaryOperationType.Mul | 0x80:
                 cost = 3;
-                return CPUMemoryCell.FromSingle(a.Single * b.Single);
+                return CpuMemoryCell.FromSingle(a.Single * b.Single);
 
             case (byte) BinaryOperationType.Div:
                 cost = 3;
                 if (b.Int32 == 0)
-                    throw new CPUExecutionException(CPUErrorCode.DivisionByZero);
-                return CPUMemoryCell.FromInt32(a.Int32 / b.Int32);
+                    throw new CpuExecutionException(CpuErrorCode.DivisionByZero);
+                return CpuMemoryCell.FromInt32(a.Int32 / b.Int32);
 
             case (byte) BinaryOperationType.Div | 0x80:
                 cost = 5;
-                return CPUMemoryCell.FromSingle(a.Single / b.Single);
+                return CpuMemoryCell.FromSingle(a.Single / b.Single);
 
             case (byte) BinaryOperationType.Mod:
                 cost = 3;
                 if (b.Int32 == 0)
-                    throw new CPUExecutionException(CPUErrorCode.DivisionByZero);
-                return CPUMemoryCell.FromInt32(a.Int32 % b.Int32);
+                    throw new CpuExecutionException(CpuErrorCode.DivisionByZero);
+                return CpuMemoryCell.FromInt32(a.Int32 % b.Int32);
 
             case (byte) BinaryOperationType.Mod | 0x80:
                 cost = 5;
-                return CPUMemoryCell.FromSingle(a.Single % b.Single);
+                return CpuMemoryCell.FromSingle(a.Single % b.Single);
 
             // Bitwise
             case (byte) BinaryOperationType.And:
                 cost = 1;
-                return CPUMemoryCell.FromInt32(a.Int32 & b.Int32);
+                return CpuMemoryCell.FromInt32(a.Int32 & b.Int32);
 
             case (byte) BinaryOperationType.Or:
                 cost = 1;
-                return CPUMemoryCell.FromInt32(a.Int32 | b.Int32);
+                return CpuMemoryCell.FromInt32(a.Int32 | b.Int32);
 
             case (byte) BinaryOperationType.Xor:
                 cost = 1;
-                return CPUMemoryCell.FromInt32(a.Int32 ^ b.Int32);
+                return CpuMemoryCell.FromInt32(a.Int32 ^ b.Int32);
 
             // Float-specific
             case (byte) BinaryOperationType.Pow | 0x80:
                 cost = 8;
-                return CPUMemoryCell.FromSingle(MathF.Pow(a.Single, b.Single));
+                return CpuMemoryCell.FromSingle(MathF.Pow(a.Single, b.Single));
         }
 
         // Should never happen
-        throw new CPUExecutionException(CPUErrorCode.InvalidType);
+        throw new CpuExecutionException(CpuErrorCode.InvalidType);
     }
 
     /// <summary>
@@ -363,82 +363,82 @@ public sealed class VirtualCPU(
     /// <param name="type">The value of the reserved byte - the <see cref="UnaryOperationType"/> of the operation.</param>
     /// <param name="value">The operand.</param>
     /// <param name="cost">The operational cost of the instruction.</param>
-    private CPUMemoryCell ExecuteUnaryOperation(byte type, CPUMemoryCell value, out int cost)
+    private CpuMemoryCell ExecuteUnaryOperation(byte type, CpuMemoryCell value, out int cost)
     {
         cost = 1;
         switch (type)
         {
             // Neg
             case (byte) UnaryOperationType.Neg:
-                return CPUMemoryCell.FromInt32(-value.Int32);
+                return CpuMemoryCell.FromInt32(-value.Int32);
             case (byte) UnaryOperationType.Neg | 0x80:
-                return CPUMemoryCell.FromSingle(-value.Single);
+                return CpuMemoryCell.FromSingle(-value.Single);
 
             // Abs
             case (byte) UnaryOperationType.Abs:
-                return CPUMemoryCell.FromInt32(Math.Abs(value.Int32));
+                return CpuMemoryCell.FromInt32(Math.Abs(value.Int32));
             case (byte) UnaryOperationType.Abs | 0x80:
-                return CPUMemoryCell.FromSingle(MathF.Abs(value.Single));
+                return CpuMemoryCell.FromSingle(MathF.Abs(value.Single));
 
             // Not
             case (byte) UnaryOperationType.Not:
-                return CPUMemoryCell.FromInt32(~value.Int32);
+                return CpuMemoryCell.FromInt32(~value.Int32);
 
             // Sqrt
             case (byte) UnaryOperationType.Sqrt | 0x80:
                 cost = 12; // Ayooo. On Intel those take 6-20 cycles, so this is a good approximation
-                return CPUMemoryCell.FromSingle(MathF.Sqrt(value.Single));
+                return CpuMemoryCell.FromSingle(MathF.Sqrt(value.Single));
 
             // Log
             case (byte) UnaryOperationType.Log | 0x80:
                 cost = 2;
-                return CPUMemoryCell.FromSingle(MathF.Log(value.Single));
+                return CpuMemoryCell.FromSingle(MathF.Log(value.Single));
 
             // Trig
             case (byte) UnaryOperationType.Sin | 0x80:
                 cost = 2;
-                return CPUMemoryCell.FromSingle(MathF.Sin(value.Single));
+                return CpuMemoryCell.FromSingle(MathF.Sin(value.Single));
             case (byte) UnaryOperationType.Cos | 0x80:
                 cost = 2;
-                return CPUMemoryCell.FromSingle(MathF.Cos(value.Single));
+                return CpuMemoryCell.FromSingle(MathF.Cos(value.Single));
             case (byte) UnaryOperationType.Tan | 0x80:
                 cost = 2;
-                return CPUMemoryCell.FromSingle(MathF.Tan(value.Single));
+                return CpuMemoryCell.FromSingle(MathF.Tan(value.Single));
 
             // Inverse trig
             case (byte) UnaryOperationType.Asin | 0x80:
                 cost = 2;
-                return CPUMemoryCell.FromSingle(MathF.Asin(value.Single));
+                return CpuMemoryCell.FromSingle(MathF.Asin(value.Single));
             case (byte) UnaryOperationType.Acos | 0x80:
                 cost = 2;
-                return CPUMemoryCell.FromSingle(MathF.Acos(value.Single));
+                return CpuMemoryCell.FromSingle(MathF.Acos(value.Single));
             case (byte) UnaryOperationType.Atan | 0x80:
                 cost = 2;
-                return CPUMemoryCell.FromSingle(MathF.Atan(value.Single));
+                return CpuMemoryCell.FromSingle(MathF.Atan(value.Single));
 
             // Rounding
             case (byte) UnaryOperationType.Round | 0x80:
-                return CPUMemoryCell.FromInt32((int) MathF.Round(value.Single));
+                return CpuMemoryCell.FromInt32((int) MathF.Round(value.Single));
             case (byte) UnaryOperationType.Floor | 0x80:
-                return CPUMemoryCell.FromInt32((int) MathF.Floor(value.Single));
+                return CpuMemoryCell.FromInt32((int) MathF.Floor(value.Single));
             case (byte) UnaryOperationType.Ceil | 0x80:
-                return CPUMemoryCell.FromInt32((int) MathF.Ceiling(value.Single));
+                return CpuMemoryCell.FromInt32((int) MathF.Ceiling(value.Single));
             case (byte) UnaryOperationType.Trunc | 0x80:
-                return CPUMemoryCell.FromInt32((int) MathF.Truncate(value.Single));
+                return CpuMemoryCell.FromInt32((int) MathF.Truncate(value.Single));
 
             // Increment/decrement
             case (byte) UnaryOperationType.Inc:
-                return CPUMemoryCell.FromInt32(value.Int32 + 1);
+                return CpuMemoryCell.FromInt32(value.Int32 + 1);
             case (byte) UnaryOperationType.Inc | 0x80:
-                return CPUMemoryCell.FromSingle(value.Single + 1);
+                return CpuMemoryCell.FromSingle(value.Single + 1);
 
             case (byte) UnaryOperationType.Dec:
-                return CPUMemoryCell.FromInt32(value.Int32 - 1);
+                return CpuMemoryCell.FromInt32(value.Int32 - 1);
             case (byte) UnaryOperationType.Dec | 0x80:
-                return CPUMemoryCell.FromSingle(value.Single - 1);
+                return CpuMemoryCell.FromSingle(value.Single - 1);
             // Should never happen
             default:
-                throw new CPUExecutionException(CPUErrorCode.InvalidType);
+                throw new CpuExecutionException(CpuErrorCode.InvalidType);
         }
     }
 
@@ -448,7 +448,7 @@ public sealed class VirtualCPU(
     private bool CheckConditionalJump(JumpType type)
     {
         if (type > JumpType.Max)
-            throw new CPUExecutionException(CPUErrorCode.InvalidType);
+            throw new CpuExecutionException(CpuErrorCode.InvalidType);
 
         var flags = (ComparisonStatusFlags) Registers[(byte) CpuRegister.Rflags].UInt32;
         switch (type) {
@@ -466,13 +466,13 @@ public sealed class VirtualCPU(
                 return (flags & ComparisonStatusFlags.Greater) == 0;
         }
 
-        throw new CPUExecutionException(CPUErrorCode.InvalidType);
+        throw new CpuExecutionException(CpuErrorCode.InvalidType);
     }
 
-    private ComparisonStatusFlags ExecuteComparison(CPUMemoryCell a, CPUMemoryCell b, OperandType type)
+    private ComparisonStatusFlags ExecuteComparison(CpuMemoryCell a, CpuMemoryCell b, OperandType type)
     {
         if (type > OperandType.MaxValue)
-            throw new CPUExecutionException(CPUErrorCode.InvalidType);
+            throw new CpuExecutionException(CpuErrorCode.InvalidType);
 
         // This is terrible, absolutely horrendous
         var result = ComparisonStatusFlags.None;
@@ -503,62 +503,62 @@ public sealed class VirtualCPU(
         return result;
     }
 
-    public IEnumerable<CPUMemoryCell> DumpStack()
+    public IEnumerable<CpuMemoryCell> DumpStack()
     {
         var end = StackBeginAddr + StackSize;
         for (var i = StackBeginAddr; i < end; i++)
             yield return DataProvider.GetValue(i);
     }
 
-    private void Push(CPUMemoryCell value)
+    private void Push(CpuMemoryCell value)
     {
         var end = StackBeginAddr + StackSize;
         if (StackPos + 1 >= end)
-            throw new CPUExecutionException(CPUErrorCode.StackOverflow);
+            throw new CpuExecutionException(CpuErrorCode.StackOverflow);
 
         // Value will be stored in the cell after the current one, and that's where RSP will point at
         DataProvider.SetValue(++StackPos, value);
     }
 
-    private CPUMemoryCell Pop()
+    private CpuMemoryCell Pop()
     {
         if (StackPos <= StackBeginAddr)
-            throw new CPUExecutionException(CPUErrorCode.StackUnderflow);
+            throw new CpuExecutionException(CpuErrorCode.StackUnderflow);
 
         // Value is retrieved from the address RSP is pointing at, and then RSP will be decremented
         return DataProvider.GetValue(StackPos--);
     }
 
-    private CPUMemoryCell ReadNext() => DataProvider.GetValue(ProgramCounter++);
+    private CpuMemoryCell ReadNext() => DataProvider.GetValue(ProgramCounter++);
 
     /// <summary>
     ///     Returns a reference to a register.
     /// </summary>
-    public ref CPUMemoryCell Register(CpuRegister register) => ref Registers[(byte) register];
+    public ref CpuMemoryCell Register(CpuRegister register) => ref Registers[(byte) register];
 
     /// <summary>
     ///     Attempts to resolve a memory value as specified by the DataLocation of a CPUInstruction cell.
     ///     The argument is the raw value of the parameter as specified in the bytecode, which can be an immediate,
     ///     a static pointer, a register pointer, etc.
     /// </summary>
-    private CPUMemoryCell ResolveMemory(CPUInstructionCell.DataLocation location, CPUMemoryCell argument)
+    private CpuMemoryCell ResolveMemory(CpuInstructionCell.DataLocation location, CpuMemoryCell argument)
     {
         switch (location) {
-            case CPUInstructionCell.DataLocation.Immediate:
+            case CpuInstructionCell.DataLocation.Immediate:
                 return argument;
 
-            case CPUInstructionCell.DataLocation.Register:
+            case CpuInstructionCell.DataLocation.Register:
                 return ResolveComplexRegisterOperand(argument);
 
-            case CPUInstructionCell.DataLocation.Static:
+            case CpuInstructionCell.DataLocation.Static:
                 return DataProvider.GetValue(argument.UInt32);
 
-            case CPUInstructionCell.DataLocation.Dynamic:
+            case CpuInstructionCell.DataLocation.Dynamic:
                 var pointer = ResolveComplexRegisterOperand(argument);
                 return DataProvider.GetValue(pointer.UInt32);
 
             default:
-                throw new CPUExecutionException(CPUErrorCode.IllegalInstruction); // Should never happen
+                throw new CpuExecutionException(CpuErrorCode.IllegalInstruction); // Should never happen
         }
     }
 
@@ -568,16 +568,16 @@ public sealed class VirtualCPU(
     ///     The final formula is: (registerValue shl topmostBytes) + middleBytes
     /// </summary>
     /// <returns></returns>
-    private CPUMemoryCell ResolveComplexRegisterOperand(CPUMemoryCell argument)
+    private CpuMemoryCell ResolveComplexRegisterOperand(CpuMemoryCell argument)
     {
         var register = argument.Byte1;
         if (register >= Registers.Length)
-            throw new CPUExecutionException(CPUErrorCode.IllegalRegister);
+            throw new CpuExecutionException(CpuErrorCode.IllegalRegister);
 
         // Using integers here because using those together with other int32 operands would result in them getting cast to int32 anyway
         int offset = argument.Middle;
         int shift = argument.Byte4;
-        return CPUMemoryCell.FromInt32((Registers[register].Int32 << shift) + offset);
+        return CpuMemoryCell.FromInt32((Registers[register].Int32 << shift) + offset);
     }
 
     /// <summary>
@@ -585,30 +585,30 @@ public sealed class VirtualCPU(
     ///     The argument is the raw value of the parameter as specified in the bytecode, which can be an immediate,
     ///     a static pointer, a register pointer, etc.
     /// </summary>
-    private void WriteMemory(CPUInstructionCell.DataLocation location, CPUMemoryCell argument, CPUMemoryCell value)
+    private void WriteMemory(CpuInstructionCell.DataLocation location, CpuMemoryCell argument, CpuMemoryCell value)
     {
         switch (location) {
-            case CPUInstructionCell.DataLocation.Immediate:
+            case CpuInstructionCell.DataLocation.Immediate:
                 return; // Cannot write to an immediate, assume the code wants to avoid writing
 
-            case CPUInstructionCell.DataLocation.Register:
+            case CpuInstructionCell.DataLocation.Register:
             {
                 if (argument.UInt32 >= (uint) Registers.Length)
-                    throw new CPUExecutionException(CPUErrorCode.IllegalRegister);
+                    throw new CpuExecutionException(CpuErrorCode.IllegalRegister);
 
                 Registers[argument.UInt32] = value;
                 break;
             }
 
-            case CPUInstructionCell.DataLocation.Static:
+            case CpuInstructionCell.DataLocation.Static:
                 DataProvider.SetValue(argument.UInt32, value);
                 break;
 
-            case CPUInstructionCell.DataLocation.Dynamic:
+            case CpuInstructionCell.DataLocation.Dynamic:
             {
                 // As per specification, the middle bytes signify the offset and the upmost byte signifies the shift
                 if (argument.Byte1 >= Registers.Length)
-                    throw new CPUExecutionException(CPUErrorCode.IllegalRegister);
+                    throw new CpuExecutionException(CpuErrorCode.IllegalRegister);
 
                 var pointer = (Registers[argument.Byte1].UInt32 << argument.Byte4) + (uint) argument.Middle;
                 DataProvider.SetValue(pointer, value);
@@ -616,7 +616,7 @@ public sealed class VirtualCPU(
             }
 
             default:
-                throw new CPUExecutionException(CPUErrorCode.IllegalInstruction); // Should never happen
+                throw new CpuExecutionException(CpuErrorCode.IllegalInstruction); // Should never happen
         }
     }
 }
@@ -630,12 +630,12 @@ public abstract class VirtualCPUDataProvider
     /// <summary>
     ///     Reads the memory at the specified address or throws a CPUExecutionException.
     /// </summary>
-    public abstract CPUMemoryCell GetValue(uint address);
+    public abstract CpuMemoryCell GetValue(uint address);
 
     /// <summary>
     ///     Writes the memory at the specified address or throws a CPUExecutionException.
     /// </summary>
-    public abstract void SetValue(uint address, CPUMemoryCell value);
+    public abstract void SetValue(uint address, CpuMemoryCell value);
 }
 
 // ReSharper disable once InconsistentNaming
@@ -653,7 +653,7 @@ public abstract class VirtualCPUIOProvider
                      FirstPinPort = Reserved + 1,
                      FirstCheckInputPort = FirstPinPort + 10;
 
-    public abstract bool TryWrite(int port, CPUMemoryCell message);
+    public abstract bool TryWrite(int port, CpuMemoryCell message);
 
-    public abstract (bool success, CPUMemoryCell data) TryRead(int port);
+    public abstract (bool success, CpuMemoryCell data) TryRead(int port);
 }
