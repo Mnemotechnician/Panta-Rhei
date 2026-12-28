@@ -40,7 +40,10 @@ construction-graph-tag-computer-storage = a storage drive
 # Programmer
 hardware-programmer-window-title = Hardware Programmer
 hardware-programmer-dropdown-language-title = Choose a language
-hardware-programmer-label-language = Programming language
+hardware-programmer-button-save = Save
+hardware-programmer-button-load = Load
+hardware-programmer-label-language = Language
+hardware-programmer-label-settings = Settings
 hardware-programmer-button-guidebook = Open guidebook
 hardware-programmer-button-compile = Compile & Upload
 hardware-programmer-button-clear-log = Clear Log

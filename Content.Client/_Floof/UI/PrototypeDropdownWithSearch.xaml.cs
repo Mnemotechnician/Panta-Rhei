@@ -21,6 +21,11 @@ public sealed partial class PrototypeDropdownWithSearch : BoxContainer
     }
 
     /// <summary>
+    ///     Currently chosen entry, if any.
+    /// </summary>
+    public IPrototype? CurrentChoice;
+
+    /// <summary>
     ///     If true, the dropdown automatically sets the title to the name of the chosen item when the user makes a choice (or when <see cref="ChooseOption"/> is called.
     ///     Does not affect the starting title.
     /// </summary>
@@ -106,6 +111,10 @@ public sealed partial class PrototypeDropdownWithSearch : BoxContainer
     /// </summary>
     public void ChooseOption(IPrototype entry, bool raiseEvent = true)
     {
+        if (entry == CurrentChoice)
+            return;
+        CurrentChoice = entry;
+
         ToggleMenu(false);
         if (TitleFromPrototypeName)
             Title = TextSelector(entry);

@@ -1,4 +1,6 @@
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Content.Client.Guidebook;
 using Content.Client.Resources;
 using Content.Client.Stylesheets;
@@ -23,10 +25,12 @@ namespace Content.Client._Floof.NebulaComputing.UI;
 public sealed partial class HardwareProgrammerWindow : FancyWindow
 {
     public event Action<ProtoId<ProgrammingLanguagePrototype>>? OnRequestSetLanguage;
+
     public event Action<string, bool>? OnCompileRequested;
     public event Action? OnClearLogRequested;
 
     private readonly IPrototypeManager _prototypes;
+    private readonly IFileDialogManager _dialogManager;
 
     private bool _codeChangedSinceLastState;
     private (int, int) _lastShownSelection = new(-1, -1);
@@ -37,6 +41,7 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
 
         var dependencies = IoCManager.Instance!;
         _prototypes = dependencies.Resolve<IPrototypeManager>();
+        _dialogManager = dependencies.Resolve<IFileDialogManager>();
         var cache = dependencies.Resolve<IResourceCache>();
         var stylesheet = dependencies.Resolve<IStylesheetManager>();
 
@@ -54,6 +59,9 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
             if (proto is ProgrammingLanguagePrototype langProto)
                 RequestChooseLanguage(langProto);
         };
+
+        SaveButton?.OnPressed += _ => OpenSaveDialog();
+        SaveButton?.OnPressed += _ => OpenLoadDialog();
 
         CompileButton.OnPressed += _ => RequestCompile();
         ClearLogButton.OnPressed += _ => OnClearLogRequested?.Invoke();
@@ -164,6 +172,35 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
     private void RequestChooseLanguage(ProgrammingLanguagePrototype prototype)
     {
         OnRequestSetLanguage?.Invoke(prototype);
-        LanguageDropdown.ChooseOption(prototype, raiseEvent: false);
+    }
+
+    private async Task OpenSaveDialog()
+    {
+        var file = await _dialogManager.SaveFile(new(new FileDialogFilters.Group("txt", "asm", "ncasm", "s", "S")));
+        if (file == null)
+            return;
+
+        try
+        {
+            var text = Rope.Collapse(CodeEdit.TextRope);
+            await using var writer = new StreamWriter(file.Value.fileStream);
+            writer.Write(text);
+        }
+        catch (Exception e) { return; }
+    }
+
+    private async Task OpenLoadDialog()
+    {
+        var file = await _dialogManager.OpenFile(new(new FileDialogFilters.Group("txt", "asm", "ncasm", "s", "S")), FileAccess.Read);
+        if (file == null)
+            return;
+
+        try
+        {
+            using var reader = new StreamReader(file);
+            var text = await reader.ReadToEndAsync();
+            CodeEdit.TextRope = Rope.Rebalance(new Rope.Leaf(text));
+        }
+        catch (Exception e) { return; }
     }
 }

@@ -9,7 +9,7 @@
     SetSize="900 600">
 
     <SplitContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
-        <!-- Left panel - language info -->
+        <!-- Left panel - settings -->
         <ScrollContainer MinWidth="300" HScrollEnabled="False" VScrollEnabled="True" Margin="8">
             <PanelContainer HorizontalExpand="True">
                 <PanelContainer.PanelOverride>
@@ -17,12 +17,20 @@
                 </PanelContainer.PanelOverride>
 
                 <BoxContainer Orientation="Vertical" Margin="6" SeparationOverride="6">
-                    <Label Text="{Loc 'hardware-programmer-label-language'}" StyleClasses="LabelHeading"/>
+                    <Label Text="{Loc 'hardware-programmer-label-settings'}" StyleClasses="LabelHeading"/>
+                    <Label Text="{Loc 'hardware-programmer-label-language'}"/>
                     <ui:PrototypeDropdownWithSearch
                         Name="LanguageDropdown"
                         Title="{Loc 'hardware-programmer-dropdown-language-title'}"
                         TitleFromPrototypeName="True"/>
-                    <RichTextLabel Name="LanguageDescription" HorizontalExpand="True"/>
+
+                    <!-- Description -->
+                    <ScrollContainer HorizontalExpand="True" HScrollEnabled="False" VScrollEnabled="True" SetHeight="100">
+                        <RichTextLabel Name="LanguageDescription" HorizontalExpand="True" StyleClasses="LabelSubText"/>
+                    </ScrollContainer>
+
+                    <Control VerticalExpand="True"/>
+
                     <Button Name="GuidebookButton" Text="{Loc 'hardware-programmer-button-guidebook'}"/>
                 </BoxContainer>
             </PanelContainer>
@@ -30,6 +38,12 @@
 
         <!-- Right panel - code editor, controls, and log output -->
         <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="8">
+            <!-- Load/save file -->
+            <BoxContainer Orientation="Horizontal">
+                <Button Name="SaveButton" Text="{Loc 'hardware-programmer-button-save'}" HorizontalExpand="True" />
+                <Button Name="LoadButton" Text="{Loc 'hardware-programmer-button-load'}" HorizontalExpand="True" />
+            </BoxContainer>
+
             <PanelContainer HorizontalExpand="True" VerticalExpand="True">
                 <PanelContainer.PanelOverride>
                     <graphics:StyleBoxFlat BackgroundColor="#202023" />
@@ -37,6 +51,7 @@
 
                 <Control HorizontalExpand="True" VerticalExpand="True">
                     <TextEdit Name="CodeEdit" HorizontalExpand="True" VerticalExpand="True"/>
+
                     <Label
                         Name="CursorStats"
                         HorizontalAlignment="Right"
