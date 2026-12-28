@@ -6,12 +6,12 @@ namespace Content.Shared._Floof.NebulaComputing.Util;
 
 
 /// <summary>
-///     A circular array-based queue with O(1) write and read operations and limited capacity.
+///     An array-based ring buffer with O(1) write and read operations and fixed capacity.
 ///     When the queue is full and a new element is added, the oldest element is overwritten.<br/><br/>
 ///
 ///     Useful for things like terminal outputs.
 /// </summary>
-/// <remarks>The base class is kept because NetSerializer doesn't support generics. Use specific types instead.</remarks>
+/// <remarks>etSerializer doesn't support serializing generic classes. Use specific types instead (see below).</remarks>
 /// <seealso cref="CharCircularQueue"/> <seealso cref="IntCircularQueue"/> <seealso cref="ObjectCircularQueue"/>
 [Serializable, Virtual]
 public class CircularQueue<T> : IEnumerable<T> where T : notnull
@@ -66,6 +66,10 @@ public class CircularQueue<T> : IEnumerable<T> where T : notnull
         return _queue[_front];
     }
 
+    /// <summary>
+    ///     Clears the queue, but does not clear the underlying array.
+    ///     May lead to hanging references if called on a queue where <typeparamref name="T"/> is a reference type.
+    /// </summary>
     public void ClearFast()
     {
         Count = 0;

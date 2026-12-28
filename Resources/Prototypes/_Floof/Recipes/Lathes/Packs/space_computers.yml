@@ -1,5 +1,5 @@
 - type: latheRecipePack
-  id: SpaceComputersStatic
+  id: SpaceComputersFloof
   recipes:
   - ComputerCPUBasic
   - ComputerMemoryBasic

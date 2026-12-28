@@ -61,6 +61,7 @@
       - tool: Cutting
         doAfter: 1
 
+    # TODO: this doesn't actually fill in the slots
     - to: frameAssembled
       conditions:
       - !type:EntityAnchored { }

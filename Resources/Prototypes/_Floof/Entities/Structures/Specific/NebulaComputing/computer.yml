@@ -1,8 +1,8 @@
 - type: entity
   id: ComputerProgrammableBase
   parent: BaseStructureDynamic
-  name: programmable computer
-  description: A peak of technology.
+  name: computer case
+  description: A computer case with a built-in monitor and input panel. Requires computer parts to function.
   abstract: true
   components:
   # Visual
@@ -23,6 +23,7 @@
         working:
           True: { visible: true }
           False: { visible: false }
+      # TODO
       enum.ProgrammableComputerVisuals.IsPrinting:
         printing:
           True: { visible: true }
@@ -70,6 +71,7 @@
   id: ComputerProgrammableCompleted
   parent: [BaseStructure, ComputerProgrammableBase]
   name: programmable computer
+  description: A computer case with a built-in monitor. This one seems to have a "pre-built" sticker attached to it.
   suffix: assembled
   components:
   - type: WiresPanel # The in-construction version doesn't have it because it conflicts with the screwing step.

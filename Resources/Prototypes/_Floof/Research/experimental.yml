@@ -1,0 +1,11 @@
+- type: technology
+  id: AdvancedComputation
+  name: research-technology-advanced-computation
+  icon:
+    sprite: _Floof/Objects/Structures/NebulaComputing/computer.rsi
+    state: base
+  discipline: Experimental
+  tier: 2
+  cost: 5000
+  recipeUnlocks:
+  - SpaceComputersFloof

@@ -99,7 +99,10 @@
     - UpgradeKits
     - UpgradeKits_Goob
     - EngineeringHardsuits
-    - AtmosToolsFloofstation # Floofstation - handheld atmos monitor
+    - # Floofstation section - add your recipes here
+    - SpaceComputersFloof
+    - AtmosToolsFloofstation
+    - # Floofstation section end
     - AdvancedConstruction
     - LightingEquipment
   - type: Machine
