@@ -1,0 +1,136 @@
+<Document>
+  # Programming basics
+
+  This page explains what a program is and the ideas that every programming language (including in-game ones) is built on.
+  It does not teach any specific language - see [textlink="Introduction to NCAsm" link="ProgrammableComputersNCAsmIntro"] for that.
+
+  # What is a program?
+  A program is a list of instructions that tells a computer what to do.
+  The CPU reads one instruction at a time, does what it says, and moves on to the next one.
+  Programs are typically written by a human in a higher-level language, then translated into machine instructions by a compiler.
+  However, a human can also choose to write in an assembly language, which allows you to tell the compiler the exact instructions to execute.
+
+  The computer itself understands nothing about your intent: it only follows instructions.
+  If an instruction says "add these two numbers", the computer adds them.
+  It does not know whether that number is a price, a counter, or a character code - meaning is something the programmer gives to values.
+
+  # Comments
+
+  The very first thing you need to learn is how to write comments.
+  Comments help you and other readers remember what each block is for, the compiler ignores them and the computer never even gets to see them.
+
+  While you're learning and trying to figure things out, make sure to leave explanatory comments when doing something you're unsure of.
+  This will help you come back to the problem later and understand what went wrong, instead of staring at a wall of seemingly alien text.
+
+  Even after you've learned to code well, it's still a good practice to leave explanatory comments at the beginning of a code file,
+  in front functions, classes, complex code blocks, or non-intuitively named variables. These will help you and others understand
+  what each of those things do without reading the actual code.
+
+  # Values and data types
+
+  A computer stores and works with values. The same 32 bits of memory can mean different things depending on how a program uses them.
+  Data types include (but are not limited to - the exact list depends on the language):
+
+  - [bold]Integers[/bold] - whole numbers like 5, -12 or 1000. Useful for counters, ports and character codes. Some of them can be unsigned, meaning they are always positive.
+  - [bold]Floating-point numbers[/bold] - numbers with a fractional part, like 3.14 or -0.5. Useful for measurements and calculations.
+  - [bold]Characters[/bold] - a character is stored as an integer code. For example, the uppercase letter A has the code 65. Printing a value as a character treats the number as a letter code.
+  - [bold]Logical values[/bold] - "true" and "false", or "high" and "low" when talking to devices. Computers usually represent these with a number: zero or negative means false/low, positive means true/high.
+
+  In languages like NCAsm there is nothing preventing you from interpreting one data type as another.
+  For example, if you try to print a floating-point value, the computer will instead print out garbled text
+  because it will try to interpret the encoded number as an integer character code - which probably doesn't even exist.
+
+  # Variables and memory
+
+  A variable is a named place in memory that holds a value.It lets a program remember something between two moments: a counter, a sensor reading, a config value.
+
+  Memory is a long row of numbered cells. Each cell holds one 32-bit value, and you address it by its number.
+  In most languages you do not type memory addresses directly - instead you give the cell a name and refer to it by that name. That is what we refer to as a variable.
+
+  Inside the CPU there are also [bold]registers[/bold] - a small number of fixed slots that hold values while the CPU works with them.
+  Registers are much more versatile, allowing you to treat them as pointers to other places in memory and manipulate their data in place.
+  Programs usually load values from memory into registers, compute with them, and store results back.
+
+  # Expressions and statements
+
+  A statement is a single step in a program, like "store 5 in the counter" or "if the counter is 10, jump to the end".
+  An expression is a piece of calculation that produces a value, like adding two numbers, comparing them, or reading a variable.
+  Usually, expressions are parts of statements.
+
+  Most calculations follow the usual rules: addition, subtraction, multiplication, division and modulus (remainder of division).
+  Many languages also have bitwise operations (and, or, xor), which operate on the binary form of a number.
+
+  # Making decisions
+
+  Programs change what they do based on values.
+  A comparison such as "equal", "greater" or "lower" compares two values and remembers the result.
+  A conditional jump then goes to one part of the program or another depending on that result.
+
+  Higher-level languages allow you to do both as part of a single statement, whereas lower-level ones like NCAsm require you to do manually specify both.
+  Nevertheless, both instruct the CPU to do the same thing - compare first, decide whether to jump later.
+
+  By combining comparisons and jumps, you build the classic building blocks of every program:
+
+  - [bold]Loops[/bold] - do something, then jump back to an earlier instruction to repeat it until a condition is met. For example, you might want to keep executing a piece of code until a counter reaches a certain number.
+  - [bold]If/else[/bold] - choose whether to execute or skip a block of instructions based on a condition.
+  - [bold]Early exits[/bold] - skip a piece of a function, loop routine, or a different code structure based on a condition.
+
+  # Functions
+
+  As programs grow, repeating the same block of instructions in several places becomes hard to maintain.
+  Functions and procedures are the solution to this problem.
+
+  A procedure/function is a named piece of code that can be called from anywhere else in the program.
+  The caller passes arguments (values the function needs), and the function returns a result when it is done.
+
+  The difference between a function and a procedure is that a function returns value at the end, whereas a procedure does not.
+  It's a good practice to let procedures perform side-effects - change external variables, write to output ports, and so on,
+  while keeping functions pure and only changing variables dedicated to them.
+
+  [bold]A little on the internals:[/bold]
+
+  Under the hood, calling a function uses the [bold]stack[/bold] - a region of memory that works like a stack of notes.
+  When you call a function, the CPU first puts all the function arguments values onto the stack in a specific order, then
+  remembers where to return to by pushing the return address onto the stack. The function may push its own local variables,
+  or read the arguments it received from the stack.
+  When a function ends, it jumps to the remembered address and wipes everything including that address from the stack.
+
+  A stack frame is the portion of the stack that belongs to one call of a function.
+  It contains the function's arguments, the return address, and its local variables.
+  If a function unconditionally grows the stack, it can lead to a condition known as a stack overflow
+  - the program runs out of stack space and either crashes or starts writing over its own code.
+
+  # Input and output
+
+  A program that never talks to the outside world cannot do much.
+  Input is information coming into the program - keys typed on the computer's terminal, values sent over a device link.
+  Output is information the program sends out - characters printed on the terminal, signals sent to a device.
+
+  Computers talk to devices through ports.
+  Each port is like a mailbox: writing to an output port sends a value to whatever devices are linked to it,
+  and reading from an input port receives a value from a linked device.
+  Some devices treat values simply as "on" or "off", while others pass numbers through.
+  Reading from a port with nothing in it can make the program wait until something arrives, which is why checking whether data is available first is often necessary.
+
+  Keep in mind that some devices - for example, air alarms - send complex packets over the device network.
+  NebulaComputing computers cannot decode those, and instead see a simple "1" at the input port instead of a complex packet.
+
+  # Errors and debugging
+
+  A program can fail in many ways: dividing by zero, reading memory that does not exist, running into a missing return, or running out of stack.
+  Computers report such faults by code or message and stop the program.
+
+  Debugging is the process of finding out why a program does not do what you expected. The most useful habits are:
+  - Change one thing at a time and test again. If it doesn't work, revert the change.
+  - Make the program print some text at every important execution step so you can tell when it fails. Printing the values of surrounding variables also helps.
+  - When it stops with an error, find the line of code mentioned in the error message and try to look at what values were in the involved registers and memory.
+  - Check edge cases empirically: "what happens when a counter starts at 0? When input is empty? When a value is at its maximum?"
+
+  # Where to go next
+
+  - [textlink="Introduction to NCAsm" link="ProgrammableComputersNCAsmIntro"] - learn to write and run your first programs on a NebulaComputing computer.
+  - [textlink="NebulaASM assembly language" link="ProgrammableComputersAssembly"] - reference for every instruction, operand and data definition of NCAsm.
+  - [textlink="Virtual CPU architecture" link="ProgrammableComputersCpu"] - how the CPU, its registers, the stack and the ports work internally.
+  - [textlink="Programmable computers" link="ProgrammableComputers"] - building a computer, connecting a programmer and linking ports.
+
+</Document>

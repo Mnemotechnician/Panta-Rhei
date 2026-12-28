@@ -54,6 +54,45 @@
 
 
   # How to program
+  A programmable computer does not come with a programming interface of its own: it only executes the program that is currently loaded into its RAM. To write a program, you use the hardware programmer.
 
+  While the programmer is connected to a computer, the panel on the left of its window shows the selected programming language and a button that opens its guidebook page.
+
+  Programming and uploading a program works like this:
+  - Write your program in the editor. Programs are written in Nebula Computing Assembly (NCAsm).
+  - Press "Compile & Upload". The programmer compiles your code and copies the resulting machine code into the computer's RAM.
+  - If there are compilation errors, they appear in the log below the editor. The program will not be compiled nor uploaded if there are errors. Fix them and compile again.
+  - If "Run after upload" is checked, the computer starts running the new program immediately. Otherwise open the computer's UI and press "Run".
+  - "Restart" stops the program and starts it again from its entry point. "Reset" stops the program and clears its current state.
+
+  The computer's "Console" tab displays whatever the program writes to port 0, and shows an error message if the CPU encounters a fault.
+
+  # Device ports
+  A programmable computer has four custom output ports and four custom input ports, numbered 1 to 4. They are linked to other devices through the normal device link system.
+
+  <Box>
+    <GuideEntityEmbed Entity="Multitool"/>
+    <GuideEntityEmbed Entity="NetworkConfigurator"/>
+  </Box>
+
+  To link a port, take a Multitool or a Network Configurator in link mode, click the computer, then click the device you want to connect it to. A window will open where you pick which port of the computer is connected to which port of the device. This works in either direction: a computer output port can be linked to a device input port, and a device output port can be linked to a computer input port. Hovering over a port shows what it does; the computer's ports are called "Custom Port 1" through "Custom Port 4".
+
+  ## Sending and receiving values
+  A program can send integer values to its output ports and read integer values from its input ports. Other devices interpret those values differently:
+
+  - When the computer sends a value, devices receive a logical signal: a value of 0 or lower is sent as low, and any value greater than 0 is sent as high. Devices that can carry numbers also receive the exact integer value; other computers read the exact value back unchanged.
+  - When the computer reads an input port, a numeric value sent by another computer arrives unchanged.
+  - A logical signal from an ordinary device, such as a logic gate or a button, is read as 1 for high and -1 for low.
+  - Any other incoming packet without a recognized value is read as 1. For example, connecting an air alarm to a computer makes the computer periodically read ones instead of the alarm's actual data.
+
+  Each port can queue up to 16 values in each direction; sending to a full port or reading an empty one makes the program wait. In NCAsm, device links 1 to 4 are ports 11 to 14, and ports 21 to 24 return whether the corresponding input port has a value waiting. See [textlink="Virtual CPU architecture" link="ProgrammableComputersCpu"] for the port numbers.
+
+  # Learn to program
+  Programming a NebulaComputing computer means writing 32-bit assembly. These pages explain everything you need:
+
+  - [textlink="Programming basics" link="ProgrammableComputersProgramming"] - general concepts of programming, for people who have never written code before.
+  - [textlink="Introduction to NCAsm" link="ProgrammableComputersNCAsmIntro"] - a hands-on walkthrough of your first programs: output, input, loops, conditions, memory and functions.
+  - [textlink="NebulaASM assembly language" link="ProgrammableComputersAssembly"] - the full reference for syntax, operands, instructions, data definitions and functions.
+  - [textlink="Virtual CPU architecture" link="ProgrammableComputersCpu"] - how the CPU works inside: registers, memory cells, instruction encoding, the stack, I/O ports and error codes.
 
 </Document>

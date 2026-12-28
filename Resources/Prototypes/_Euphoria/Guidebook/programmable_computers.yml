@@ -2,4 +2,29 @@
   id: ProgrammableComputers
   name: guide-entry-programmable-computers
   text: "/ServerInfo/_Euphoria/ProgrammableComputers/Computers.xml"
+  children:
+  - ProgrammableComputersProgramming
+  - ProgrammableComputersNCAsmIntro
+  - ProgrammableComputersAssembly
+  - ProgrammableComputersCpu
+
+- type: guideEntry
+  id: ProgrammableComputersProgramming
+  name: guide-entry-programmable-computers-programming
+  text: "/ServerInfo/_Euphoria/ProgrammableComputers/ProgrammingBasics.xml"
+
+- type: guideEntry
+  id: ProgrammableComputersNCAsmIntro
+  name: guide-entry-programmable-computers-ncasm-intro
+  text: "/ServerInfo/_Euphoria/ProgrammableComputers/NCAsmIntroduction.xml"
+
+- type: guideEntry
+  id: ProgrammableComputersAssembly
+  name: guide-entry-programmable-computers-assembly
+  text: "/ServerInfo/_Euphoria/ProgrammableComputers/Assembly.xml"
+
+- type: guideEntry
+  id: ProgrammableComputersCpu
+  name: guide-entry-programmable-computers-cpu
+  text: "/ServerInfo/_Euphoria/ProgrammableComputers/CpuArchitecture.xml"
 

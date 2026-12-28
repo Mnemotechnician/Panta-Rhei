@@ -1,0 +1,108 @@
+<Document>
+  # Virtual CPU architecture
+
+  This page describes how the NebulaComputing virtual CPU is built internally: its registers, memory, instruction encoding, stack and I/O ports. You do not need to know all of this to write programs, but it explains why functions, memory operands and errors behave the way they do.
+
+  # Memory
+
+  Memory is a flat array of 32-bit cells. Every cell can be viewed as an integer, an unsigned integer, a float, four bytes, two shorts or a character; the CPU uses whichever interpretation the instruction needs.
+
+  The computer's RAM stick determines how many cells are available, and the program is uploaded starting at address 0. The stack lives at the very end of RAM: its start address is stored in rss and its size in rsz. The stack size is the smaller of the CPU's stack capacity and the total RAM capacity.
+
+  A program that grows too large can overlap the stack, exactly like a buffer overflow, so keep your data and stack usage reasonable.
+
+  # Registers
+
+  The CPU has a fixed set of 32-bit registers:
+
+  - rax, rbx, rcx, rdx - general-purpose registers.
+  - rdst, rsrc - two extra general-purpose registers, commonly used as destination and source pointers.
+  - rip - instruction pointer. Holds the address of the next instruction; jmp, jmpc, call and ret change it.
+  - rsp - stack pointer. Points at the current top of the stack.
+  - rbp - stack frame pointer. Used by enter and leave to locate local variables and arguments.
+  - rss - stack start address, set when the computer starts.
+  - rsz - stack size in cells, set when the computer starts.
+  - rflags - comparison result flags, written by cmp and read by jmpc.
+
+  Reading a plain register operand returns its value. Register names are case-insensitive in NebulaASM.
+
+  # Instruction encoding
+
+  Each instruction consists of a 4-byte instruction cell followed by one operand cell per operand.
+
+  - Byte 0 is the opcode.
+  - Byte 1 holds the location type of up to four operands, 2 bits each, with the first operand in the lowest two bits.
+  - Byte 2 is unused.
+  - Byte 3 is a per-instruction reserved field. Binary and unary instructions use it to store the operation kind, jmpc to store the jump condition, and cmp to store the comparison type.
+
+  An operand can have one of four location types:
+
+  - [bold]Immediate[/bold] - the operand cell itself is the value.
+  - [bold]Register[/bold] - the value is taken from a register.
+  - [bold]Static[/bold] - the operand cell is a plain memory address, and the value is read from or written to that address.
+  - [bold]Dynamic[/bold] - the operand cell encodes a register plus offset and shift, and the effective address or value is computed from it.
+
+  For register and dynamic operands, the operand cell is laid out as follows: the lowest byte is the register index, the middle 16 bits are a signed offset, and the top byte is the shift amount. The effective value is (registerValue \<\< shift) + offset.
+
+  Reading a dynamic operand resolves the formula to an address and then reads memory there. Reading a register operand resolves the formula to a value directly. Writing to a register operand uses the raw register index, so offsets and shifts are only meaningful for dynamic writes.
+
+  # Execution
+
+  The CPU runs a simple fetch-decode-execute loop. It reads the instruction at rip, increments rip past the instruction and its operands, and executes the operation. Each instruction takes a number of ticks based on the CPU's instruction rate; more expensive instructions take more ticks. For example, addition costs 1 tick, integer multiplication 2, float multiplication 3, division 3 to 5, fsqrt 12 and fpow 8.
+
+  Execution stops when the CPU encounters halt, when it errors, or when it blocks on I/O.
+
+  If an in or out instruction cannot complete immediately, the CPU waits and retries the same instruction on the next tick. The instruction is not lost and its side effects are not repeated.
+
+  # The stack
+
+  The stack is a region of memory at the end of RAM, addressed by rsp. It grows toward higher addresses.
+
+  - push increments rsp and stores a cell there. If the stack would grow past its end, the CPU raises a stack overflow error.
+  - pop reads the cell at rsp and decrements it. If the stack is empty, the CPU raises a stack underflow error.
+
+  With the stack start at address X, a freshly reset CPU has rsp = X, and valid pushed cells occupy X+1 through X+size-1.
+
+  A typical function call works like this:
+
+  - The caller pushes its arguments.
+  - call pushes the return address.
+  - enter n pushes the old rbp, sets rbp to the current rsp and reserves n local cells.
+  - Inside the function, the first pushed argument is at \[rbp - 2\] and the return address at \[rbp - 1\].
+  - leave restores rsp from rbp and pops the old rbp.
+  - ret n pops the return address and clears the n arguments from the stack.
+
+  # I/O ports
+
+  The CPU talks to the outside world through numbered ports with out port, value and in port, dst.
+
+  - [bold]Port 0[/bold] - the computer's console. out prints the value as a character code; in reads a key code from the terminal input queue.
+  - [bold]Port 1[/bold] - the storage drive. Reserved but currently not implemented; reads and writes fail.
+  - [bold]Ports 11 to 14[/bold] - device links 1 to 4. Writing queues a number to that link, and reading dequeues a number sent to the computer through that link. Reading from an empty link or writing to a full link makes the CPU wait.
+  - [bold]Ports 21 to 24[/bold] - link status ports. Reading returns 1 if the respective link has incoming data waiting, otherwise 0. Use these to check before reading a link so your CPU does not block.
+
+  Other port numbers raise an invalid port error.
+
+  Each link can queue up to 16 values in each direction. When the computer writes a value, devices receive it as high if it is greater than 0 and as low otherwise; devices that support numeric signals also receive the exact integer value, and other computers read it back unchanged. When the computer reads from a link, values sent by another computer arrive unchanged, a logical high signal arrives as 1 and a logical low signal arrives as -1, and any other packet without a recognized value arrives as 1. See [textlink="Programmable computers" link="ProgrammableComputers"] for more about device links.
+
+  # Errors
+
+  When the CPU encounters an error it prints a message like [E] CPU encountered error: ... to the computer's console and stops. The error codes are:
+
+  - 0x01 IllegalInstruction - unknown opcode. Often the CPU ran into data or into memory that was never written.
+  - 0x02 SegmentationFault - an instruction accessed memory outside of RAM.
+  - 0x03 StackOverflow - the stack grew past its limit.
+  - 0x04 StackUnderflow - the stack was popped while empty.
+  - 0x05 DivisionByZero - an integer division or modulo by zero.
+  - 0x06 InvalidType - an invalid operation type was encountered (binary, unary or conditional jump).
+  - 0x07 InvalidPort - a read or write to a port number that does not exist.
+  - 0x08 SectionBoundary - execution crossed a section boundary, usually because a function is missing a ret or a section is missing a halt.
+  - 0x09 IllegalRegister - an instruction referenced a register that does not exist.
+
+  # Further reading
+
+  - [textlink="NebulaASM assembly language" link="ProgrammableComputersAssembly"] - how to write programs for this CPU.
+  - [textlink="Introduction to NCAsm" link="ProgrammableComputersNCAsmIntro"] - worked examples of using registers, the stack, memory and ports.
+  - [textlink="Programming basics" link="ProgrammableComputersProgramming"] - general programming concepts.
+
+</Document>

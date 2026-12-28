@@ -104,13 +104,14 @@ public sealed partial class PrototypeDropdownWithSearch : BoxContainer
     /// <summary>
     ///     Programmatically changes the currently selected prototype.
     /// </summary>
-    public void ChooseOption(IPrototype entry)
+    public void ChooseOption(IPrototype entry, bool raiseEvent = true)
     {
         ToggleMenu(false);
         if (TitleFromPrototypeName)
             Title = TextSelector(entry);
 
-        OnPrototypeChosen?.Invoke(entry);
+        if (raiseEvent)
+            OnPrototypeChosen?.Invoke(entry);
     }
 
     private IEnumerable<IPrototype> GetEntries()

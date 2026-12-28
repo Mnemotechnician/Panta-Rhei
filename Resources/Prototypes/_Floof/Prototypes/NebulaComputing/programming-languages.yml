@@ -3,4 +3,4 @@
   name: programming-language-ncasm-name
   description: programming-language-ncasm-description
   compiler: !type:VirtualCpuAssemblyCompiler
-  guidebookEntry: null # missing for now
+  guidebookEntry: ProgrammableComputersAssembly
