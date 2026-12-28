@@ -1,0 +1,5 @@
+- type: guideEntry
+  id: ProgrammableComputers
+  name: guide-entry-programmable-computers
+  text: "/ServerInfo/_Euphoria/ProgrammableComputers/Computers.xml"
+

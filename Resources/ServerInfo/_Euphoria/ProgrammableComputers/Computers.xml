@@ -1,0 +1,59 @@
+<Document>
+  # Programmable computers
+  HGI has been given a license to deploy NebulaComputing cutting-edge technology: programmable computers.
+
+  Programmable computers are modular devices that can be built on the station to automate various tasks using employee-written computer programs.
+
+  <Box>
+    <GuideEntityEmbed Entity="ComputerProgrammableCompleted" Caption="A programmable computer in all its glory."/>
+  </Box>
+
+  In order to print the necessary parts, the Epistemics department needs to research the Advanced Computation technology.
+
+  <Box>
+    <GuideTechnologyEmbed Technology="AdvancedComputation"/>
+  </Box>
+
+  When this technology is researched, all parts necessary to build a computer can be printed at a protolathe, an engineering techfab, or any of their derivatives.
+  <Box>
+    <GuideEntityEmbed Entity="Protolathe" Caption="Protolathe"/>
+    <GuideEntityEmbed Entity="EngineeringTechFab" Caption="Engineering techfab"/>
+  </Box>
+
+
+  # Construction
+  In order to construct a computer, you need the following key components:
+  - Some steel to build a computer casing.
+  - Some low-voltage wires to connect its components.
+  - A fitting CPU, memory stick, and storage drive. The properties of these components define how well your computer will run.
+
+  Start by building a computer frame using the steel. Then add some LV wires
+  <Box>
+    <GuideEntityEmbed Entity="ComputerProgrammableAssembly" Caption="computer frame"/>
+    <GuideEntityEmbed Entity="SheetSteel1" Caption="steel"/>
+    <GuideEntityEmbed Entity="CableApcStack" Caption="LV cables"/>
+  </Box>
+
+  Insert the components.
+  <Box>
+    <GuideEntityEmbed Entity="ComputerCpuBasic" Caption="basic CPU"/>
+    <GuideEntityEmbed Entity="ComputerMemoryBasic" Caption="basic RAM stick"/>
+    <GuideEntityEmbed Entity="ComputerHardDiskBasic" Caption="basic hard disk"/>
+  </Box>
+
+  Then apply a screwdriver. Your computer is ready.
+
+  # Usage
+  A computer needs to be programmed first. In order to do that, you need to connect a hardware programmer, which can be printed at a Protolathe, to the computer.
+
+  <Box>
+    <GuideEntityEmbed Entity="ComputerProgrammer" Caption="hardware programmer"/>
+  </Box>
+
+  In order to start programming, hold the programmer in your main hand and click at the computer. A programmer window will open, allowing you to write, compile, and upload code to the computer.
+
+
+  # How to program
+
+
+</Document>
