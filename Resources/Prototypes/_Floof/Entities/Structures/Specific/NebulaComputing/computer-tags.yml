@@ -1,0 +1,8 @@
+- type: Tag
+  id: ComputerRAM
+
+- type: Tag
+  id: ComputerCPU
+
+- type: Tag
+  id: ComputerStorage

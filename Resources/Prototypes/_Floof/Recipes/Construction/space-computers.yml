@@ -1,0 +1,119 @@
+- type: construction
+  id: ComputerProgrammable
+  graph: ComputerProgrammable
+  startNode: start
+  targetNode: computer
+  category: construction-category-machines
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canRotate: false
+  canBuildInImpassable: false
+  conditions:
+  - !type:TileNotBlocked
+
+
+- type: constructionGraph
+  id: ComputerProgrammable
+  start: start
+  graph:
+  - node: start
+    edges:
+    - to: frameMissingWires
+      completed:
+      - !type:SetAnchor
+        value: false
+      steps:
+      - material: Steel
+        amount: 10
+        doAfter: 3
+
+
+  - node: frameMissingWires
+    entity: ComputerProgrammableAssembly
+    edges:
+    - to: start
+      completed:
+      - !type:SpawnPrototype
+        prototype: SheetSteel1
+        amount: 10
+      - !type:DeleteEntity
+      steps:
+      - tool: Screwing
+        doAfter: 2
+    - to: frame
+      steps:
+      - material: Cable
+        amount: 5
+        doAfter: 1
+
+
+  # Actual frame where you insert components
+  - node: frame
+    entity: ComputerProgrammableAssembly
+    edges:
+    - to: frameMissingWires
+      completed:
+      - !type:EmptyAllContainers
+      - !type:SpawnPrototype
+        prototype: CableApcStack1
+        amount: 5
+      steps:
+      - tool: Cutting
+        doAfter: 1
+
+    - to: frameAssembled
+      conditions:
+      - !type:EntityAnchored { }
+      steps:
+      - tag: ComputerCPU
+        name: construction-graph-tag-computer-cpu
+        store: cpu
+        icon:
+          sprite: _Floof/Objects/Structures/NebulaComputing/components.rsi
+          state: cpu-basic
+        doAfter: 1
+      - tag: ComputerRAM
+        name: construction-graph-tag-computer-ram
+        store: memory
+        icon:
+          sprite: _Floof/Objects/Structures/NebulaComputing/components.rsi
+          state: ram-basic
+        doAfter: 1
+      - tag: ComputerStorage
+        name: construction-graph-tag-computer-storage
+        store: storage
+        icon:
+          sprite: _Floof/Objects/Structures/NebulaComputing/components.rsi
+          state: hard-drive-basic
+        doAfter: 1
+
+
+  - node: frameAssembled
+    edges:
+    - to: frame
+      completed:
+      - !type:EmptyAllContainers
+      steps:
+      - tool: Prying
+        doAfter: 1
+
+    - to: computer
+      steps:
+      - tool: Screwing
+        doAfter: 1
+
+
+  # Completed
+  - node: computer
+    entity: ComputerProgrammableCompleted
+    edges:
+    - to: frame # This skips the frameAssembled step.
+      conditions:
+      - !type:WirePanel
+        open: true
+      completed:
+      - !type:EmptyAllContainers
+      steps:
+      - tool: Prying
+        doAfter: 1
+
