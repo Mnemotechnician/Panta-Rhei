@@ -61,7 +61,7 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
         };
 
         SaveButton?.OnPressed += _ => OpenSaveDialog();
-        SaveButton?.OnPressed += _ => OpenLoadDialog();
+        LoadButton?.OnPressed += _ => OpenLoadDialog();
 
         CompileButton.OnPressed += _ => RequestCompile();
         ClearLogButton.OnPressed += _ => OnClearLogRequested?.Invoke();
@@ -200,6 +200,7 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
             using var reader = new StreamReader(file);
             var text = await reader.ReadToEndAsync();
             CodeEdit.TextRope = Rope.Rebalance(new Rope.Leaf(text));
+            _codeChangedSinceLastState = true;
         }
         catch (Exception e) { return; }
     }
