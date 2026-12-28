@@ -1,0 +1,207 @@
+using Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;
+using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
+using NUnit.Framework;
+using static Content.Tests.Server._Floof.NebulaComputing.VirtualCpuTestUtil;
+
+namespace Content.Tests.Server._Floof.NebulaComputing;
+
+[TestFixture]
+[TestOf(typeof(VCPUAssemblyCompiler))]
+public sealed class VcpuAssemblyCompilerTest
+{
+    [Test]
+    public void TestSimpleAssembly()
+    {
+        // Just a bunch of code to test various instructions.
+        // Includes a section-function.
+        var asm = """
+            .start code;
+            .section data {
+                int wowie 25;
+                int 10;
+            }
+            .section code {
+                nop; nop; nop;
+
+                mov rax, 2;
+                add rax, rax, 3;         // 2 + 3
+                mul rax, rax, [wowie];   // * 25 = 125
+
+                // Output char 125 two times
+                call print;
+                call print;
+
+                // This should output 0 and then 125 again
+                push rax;
+                push 0;
+                call printStackFree;
+                call printStackFree;
+
+                halt;
+            }
+
+            // Print the value in rax
+            .section print {
+                out 0, rax;
+                ret;
+            }
+
+            // Print the value on the stack and remove it
+            .section printStackFree {
+                enter 0;
+                mov rax, [rbp - 2]; // The argument is located below the return address and the old RBP
+                out 0, rax;
+                leave;
+                ret 1;
+            }
+            """.Trim();
+
+        var (code, entryPoint) = Assemble(asm);
+        var c125 = (char) 125;
+        TestSimpleCpu(entryPoint, code, expectedOutput: $"{c125}{c125}\0{c125}", debug: false);
+    }
+
+    [Test]
+    public void TestMeowerAssembly()
+    {
+        var asm = """
+            .start code;
+            .section data {
+                int repeats 8;
+                char word "meow", 0x0A, 0;
+            }
+            .section code {
+                mov rcx, [repeats]; // i = 8
+
+                sentenceLoop:
+                    mov rdx, word; // j = pointer to the current character
+                    wordLoop:
+                        mov rax, [rdx];
+                        cmp rax, 0;
+                        jmpc wordLoop_end equal;
+                        out 0, rax; // Print the character if it isn't 0
+                        inc rdx, rdx; // j++
+                        jmp wordLoop;
+
+                    wordLoop_end:
+                    dec rcx, rcx;
+                    cmp rcx, 0;
+                    jmpc sentenceLoop notEqual;
+
+                halt;
+            }
+        """;
+
+        var (code, entryPoint) = Assemble(asm);
+        TestSimpleCpu(entryPoint, code, expectedOutput: $"meow\nmeow\nmeow\nmeow\nmeow\nmeow\nmeow\nmeow\n", debug: false);
+    }
+
+    [Test]
+    public void TestDataDeclarationsAndLabelAddresses()
+    {
+        var asm = """
+            .start code;
+            .section data {
+                int first 65;
+                char word "BC", 0;
+                float pi 3.5;
+            }
+            .section code {
+                mov rax, [first];
+                out 0, rax;
+
+                mov rdx, word;
+                mov rax, [rdx];
+                out 0, rax;
+
+                halt;
+            }
+            """;
+
+        var (code, entryPoint) = Assemble(asm);
+        TestSimpleCpu(entryPoint, code, expectedOutput: "AB");
+
+        // The first cell is the section boundary of the data section, followed by the data itself.
+        Assert.That(code[(int) entryPoint - 1], Is.EqualTo((int) InstructionSet.SectionBoundary));
+        Assert.That(code[0], Is.EqualTo((int) InstructionSet.SectionBoundary));
+        Assert.That(code[1], Is.EqualTo(65));
+        Assert.That(code[2], Is.EqualTo('B'));
+        Assert.That(code[3], Is.EqualTo('C'));
+        Assert.That(code[4], Is.EqualTo(0));
+        Assert.That(code[5], Is.EqualTo(CPUMemoryCell.FromSingle(3.5f).Int32));
+    }
+
+    [Test]
+    public void TestMissingStartSectionFails()
+    {
+        var asm = """
+            .section code {
+                halt;
+            }
+            """;
+
+        var compiler = new VCPUAssemblyCompiler();
+        var result = compiler.Compile(asm);
+
+        Assert.That(result.success, Is.False);
+        Assert.That(result.code, Is.Null);
+        Assert.That(compiler.Errored, Is.True);
+        Assert.That(compiler.Errors, Has.Some.Contains("No start section specified"));
+    }
+
+    [Test]
+    public void TestNonexistentStartSectionFails()
+    {
+        var asm = """
+            .start main;
+            .section code {
+                halt;
+            }
+            """;
+
+        var compiler = new VCPUAssemblyCompiler();
+        var result = compiler.Compile(asm);
+
+        Assert.That(result.success, Is.False);
+        Assert.That(compiler.Errored, Is.True);
+        Assert.That(compiler.Errors, Has.Some.Contains("Start section main does not exist"));
+    }
+
+    [Test]
+    public void TestUnknownInstructionFails()
+    {
+        var asm = """
+            .start code;
+            .section code {
+                frobnicate rax, 1;
+                halt;
+            }
+            """;
+
+        var compiler = new VCPUAssemblyCompiler();
+        var result = compiler.Compile(asm);
+
+        Assert.That(result.success, Is.False);
+        Assert.That(compiler.Errored, Is.True);
+        Assert.That(compiler.Errors, Has.Some.Contains("Unknown instruction frobnicate"));
+    }
+
+    [Test]
+    public void TestUndefinedLabelFails()
+    {
+        var asm = """
+            .start code;
+            .section code {
+                jmp nowhere;
+                halt;
+            }
+            """;
+
+        var compiler = new VCPUAssemblyCompiler();
+        var result = compiler.Compile(asm);
+
+        Assert.That(result.success, Is.False);
+        Assert.That(compiler.Errored, Is.True);
+        Assert.That(compiler.Errors, Has.Some.Contains("Label nowhere does not exist"));
+    }
+}

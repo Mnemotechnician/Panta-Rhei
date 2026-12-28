@@ -1,18 +1,19 @@
-﻿using Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 using NUnit.Framework;
+using static Content.Tests.Server._Floof.NebulaComputing.VirtualCpuTestUtil;
 
 namespace Content.Tests.Server._Floof.NebulaComputing;
 
+// Shorthands for convenience
 using IS = InstructionSet;
 using DL = CPUInstructionCell.DataLocation;
 using JT = JumpType;
+using BOT = BinaryOperationType;
 using UOT = UnaryOperationType;
 
 [TestFixture]
 [TestOf(typeof(VirtualCPU))]
-[TestOf(typeof(VCPUAssemblyCompiler))]
-public sealed partial class VirtualCPUTest
+public sealed class VirtualCpuTest
 {
     // This is beatiful. We have a total of 4 layers between the CPU and our code here.
     // The first layer is machine code. The second layer is C#'s IL running the program with our virtual CPU.
@@ -41,11 +42,11 @@ public sealed partial class VirtualCPUTest
             Opcode(IS.Halt),                                                                                // halt
         ];
 
-        TestSimpleCPU(20, program, "", "hello world!", debug: true);
+        TestSimpleCpu(20, program, "", "hello world!", debug: true);
     }
 
     [Test]
-    public void TestEchoProgramWithIO()
+    public void TestEchoProgramWithIo()
     {
         var incInPlace = Opcode(IS.Unary, DL.Register, DL.Register, type: (byte) UOT.Inc);
         int[] program =
@@ -97,91 +98,80 @@ public sealed partial class VirtualCPUTest
             Opcode(IS.Halt),
         };
 
-        TestSimpleCPU(30, program, "chicken nuggies\0", "write string\nchicken nuggies", debug: false);
+        TestSimpleCpu(30, program, "chicken nuggies\0", "write string\nchicken nuggies", debug: false);
     }
 
     [Test]
-    public void TestSimpleAssembly()
+    public void TestStackPushPop()
     {
-        var asm = """
-            .start code;
-            .section data {
-                int wowie 25;
-                int 10;
-            }
-            .section code {
-                nop; nop; nop;
+        int[] program =
+        [
+            Opcode(IS.Push), 65,
+            Opcode(IS.Push), 66,
+            Opcode(IS.Pop, DL.Register),  (int) CpuRegister.Rax,
+            Opcode(IS.Out, DL.Immediate, DL.Register), 0, (int) CpuRegister.Rax,
+            Opcode(IS.Pop, DL.Register),  (int) CpuRegister.Rax,
+            Opcode(IS.Out, DL.Immediate, DL.Register), 0, (int) CpuRegister.Rax,
+            Opcode(IS.Halt),
+        ];
 
-                mov rax, 2;
-                add rax, rax, 3;         // 2 + 3
-                mul rax, rax, [wowie];   // * 25 = 125
-
-                // Output char 125 two times
-                call print;
-                call print;
-
-                // This should output 0 and then 125 again
-                push rax;
-                push 0;
-                call printStackFree;
-                call printStackFree;
-
-                halt;
-            }
-
-            // Print the value in rax
-            .section print {
-                out 0, rax;
-                ret;
-            }
-
-            // Print the value on the stack and remove it
-            .section printStackFree {
-                enter 0;
-                mov rax, [rbp - 2]; // The argument is located below the return address and the old RBP
-                out 0, rax;
-                leave;
-                ret 1;
-            }
-            """.Trim();
-
-        var (code, entryPoint) = Assemble(asm);
-        var c125 = (char) 125;
-        TestSimpleCPU(entryPoint, code, expectedOutput: $"{c125}{c125}\0{c125}", debug: false);
+        TestSimpleCpu(0, program, expectedOutput: "BA");
     }
 
     [Test]
-    public void TestMeowerAssembly()
+    public void TestArithmeticAndConditionalJump()
     {
-        var asm = """
-            .start code;
-            .section data {
-                int repeats 8;
-                char word "meow", 0x0A, 0;
-            }
-            .section code {
-                mov rcx, [repeats]; // i = 8
+        int[] program =
+        [
+            Opcode(IS.Mov, DL.Register), (int) CpuRegister.Rax, 'A',             // mov rax, 'A'
+            Opcode(IS.Out, DL.Immediate, DL.Register), 0, (int) CpuRegister.Rax, // loop: out 0, rax
+            Opcode(IS.Unary, DL.Register, DL.Register, type: (byte) UOT.Inc), (int) CpuRegister.Rax, (int) CpuRegister.Rax, // inc rax, rax
+            Opcode(IS.Cmp, DL.Register), (int) CpuRegister.Rax, 'D',             // cmp rax, 'D'
+            Opcode(IS.JmpC, type: (byte) JT.Lower), Addr(3),                     // jmpc loop lower
+            Opcode(IS.Halt),
+        ];
 
-                sentenceLoop:
-                    mov rdx, word; // j = pointer to the current character
-                    wordLoop:
-                        mov rax, [rdx];
-                        cmp rax, 0;
-                        jmpc wordLoop_end equal;
-                        out 0, rax; // Print the character if it isn't 0
-                        inc rdx, rdx; // j++
-                        jmp wordLoop;
+        TestSimpleCpu(0, program, expectedOutput: "ABC");
+    }
 
-                    wordLoop_end:
-                    dec rcx, rcx;
-                    cmp rcx, 0;
-                    jmpc sentenceLoop notEqual;
+    [Test]
+    public void TestDivisionByZeroHaltsWithError()
+    {
+        int[] program =
+        [
+            // div rax, 10, 0
+            Opcode(IS.Binary, DL.Register, DL.Immediate, DL.Immediate, type: (byte) BOT.Div), (int) CpuRegister.Rax, 10, 0,
+            Opcode(IS.Halt),
+        ];
 
-                halt;
-            }
-        """;
+        var cpu = CreateTestCpu(0, program);
+        CPUErrorCode? ec = null;
+        cpu.ErrorHandler += (errorCode, _) => ec = errorCode;
 
-        var (code, entryPoint) = Assemble(asm);
-        TestSimpleCPU(entryPoint, code, expectedOutput: $"meow\nmeow\nmeow\nmeow\nmeow\nmeow\nmeow\nmeow\n", debug: false);
+        cpu.ProcessTicks(100);
+
+        Assert.That(cpu.Halted, Is.True);
+        Assert.That(ec, Is.EqualTo(CPUErrorCode.DivisionByZero));
+        Assert.That((cpu.IOProvider as ConsoleIoProvider)?.CombinedOutput, Is.Empty);
+    }
+
+    [Test]
+    public void TestSegmentationFaultOnInvalidMemoryAccess()
+    {
+        int[] program =
+        [
+            // mov rax, [100]
+            Opcode(IS.Mov, DL.Register, DL.Static), (int) CpuRegister.Rax, 100,
+            Opcode(IS.Halt),
+        ];
+
+        var cpu = CreateTestCpu(0, program);
+        CPUErrorCode? ec = null;
+        cpu.ErrorHandler += (errorCode, _) => ec = errorCode;
+
+        cpu.ProcessTicks(100);
+
+        Assert.That(cpu.Halted, Is.True);
+        Assert.That(ec, Is.EqualTo(CPUErrorCode.SegmentationFault));
     }
 }

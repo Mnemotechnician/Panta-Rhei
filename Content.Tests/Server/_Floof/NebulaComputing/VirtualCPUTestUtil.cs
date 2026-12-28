@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using Content.Server._Floof.NebulaComputing.VirtualCPU;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
@@ -8,12 +9,12 @@ using NUnit.Framework;
 namespace Content.Tests.Server._Floof.NebulaComputing;
 
 
-public sealed partial class VirtualCPUTest
+public static class VirtualCpuTestUtil
 {
     public const int DefaultStackSize = 50;
 
     /// Convenience function to compose an opcode.
-    public int Opcode(
+    public static int Opcode(
         InstructionSet op,
         CPUInstructionCell.DataLocation arg1 = CPUInstructionCell.DataLocation.Immediate,
         CPUInstructionCell.DataLocation arg2 = CPUInstructionCell.DataLocation.Immediate,
@@ -26,13 +27,13 @@ public sealed partial class VirtualCPUTest
     }
 
     /// Convenience function to compose an address.
-    public int Addr(int addr, int offset = 0) => addr + offset;
+    public static int Addr(int addr, int offset = 0) => addr + offset;
 
     /// Convenience function to compose a register reference
-    public int Register(CpuRegister reg, short offset = 0, byte shift = 0) =>
+    public static int Register(CpuRegister reg, short offset = 0, byte shift = 0) =>
         new CPUMemoryCell { Byte1 = (byte) reg, Middle = offset, Byte4 = shift }.Int32;
 
-    public (int[] code, uint entryPoint) Assemble(string asm)
+    public static (int[] code, uint entryPoint) Assemble(string asm)
     {
         var assembler = new VCPUAssemblyCompiler();
         var (success, code, entryPoint) = assembler.Compile(asm);
@@ -46,24 +47,29 @@ public sealed partial class VirtualCPUTest
     /// <summary>
     ///     Run a simple CPU with fixed input and expected output.
     /// </summary>
-    public void TestSimpleCPU(uint entryPoint, int[] program, string inputData = "", string expectedOutput = "", bool debug = false)
+    public static void TestSimpleCpu(uint entryPoint, int[] program, string inputData = "", string expectedOutput = "", bool debug = false)
     {
-        var cpu = CreateTestCPU(entryPoint, program, inputData);
+        var cpu = CreateTestCpu(entryPoint, program, inputData);
         var assumedTicks = 0;
 
         // Simple debugger to log executed instructions
-        var instructionLog = "";
+        var instructionLog = new StringBuilder();
         if (debug)
         {
             cpu.Debugger = (instruction) =>
             {
-                instructionLog += $"{instruction} ";
+                instructionLog.Append(instruction);
+                instructionLog.Append(" | ");
                 return false;
             };
         }
 
         CPUErrorCode? ec = null;
-        cpu.ErrorHandler += (errorCode, programCounter) => { ec = errorCode; };
+        cpu.ErrorHandler += (errorCode, programCounter) =>
+        {
+            ec = errorCode;
+            Console.WriteLine($"CPU emitted an error {errorCode} at PC={programCounter}.");
+        };
 
         Console.WriteLine("CPU has started.");
 
@@ -80,11 +86,11 @@ public sealed partial class VirtualCPUTest
             Console.WriteLine($"Executed the following:\n{instructionLog}");
 
         Assert.That(ec, Is.Null, $"CPU encountered error {ec}");
-        Assert.That((cpu.IOProvider as ConsoleIOProvider)?.CombinedOutput,
+        Assert.That((cpu.IOProvider as ConsoleIoProvider)?.CombinedOutput,
             Is.EqualTo(expectedOutput));
     }
 
-    public VirtualCPU CreateTestCPU(uint entryPoint, int[] program, string inputData = "", uint stackSize = DefaultStackSize)
+    public static VirtualCPU CreateTestCpu(uint entryPoint, int[] program, string inputData = "", uint stackSize = DefaultStackSize)
     {
         // The program occupies the first cells of the memory, the stack is allocated right after it.
         var memory = new int[program.Length + stackSize];
@@ -92,7 +98,7 @@ public sealed partial class VirtualCPUTest
 
         var cpu = new VirtualCPU(
             new StaticDataProvider(memory),
-            new ConsoleIOProvider(inputData));
+            new ConsoleIoProvider(inputData));
 
         cpu.ErrorHandler += (errorCode, programCounter) =>
         {
@@ -117,7 +123,7 @@ public sealed partial class VirtualCPUTest
 
         public override CPUMemoryCell GetValue(uint address)
         {
-            if (address < 0 || address >= Data.Length)
+            if (address >= Data.Length)
                 throw new CPUExecutionException(CPUErrorCode.SegmentationFault);
 
             return CPUMemoryCell.FromInt32(Data[address]);
@@ -125,14 +131,14 @@ public sealed partial class VirtualCPUTest
 
         public override void SetValue(uint address, CPUMemoryCell value)
         {
-            if (address < 0 || address >= Data.Length)
+            if (address >= Data.Length)
                 throw new CPUExecutionException(CPUErrorCode.SegmentationFault);
 
             Data[address] = value.Int32;
         }
     }
 
-    public sealed class ConsoleIOProvider(string constantInput) : VirtualCPUIOProvider
+    public sealed class ConsoleIoProvider(string constantInput) : VirtualCPUIOProvider
     {
         public string ConstantInput = constantInput;
         public int InputPos = 0;
