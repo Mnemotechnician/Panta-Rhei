@@ -99,10 +99,10 @@
     - UpgradeKits
     - UpgradeKits_Goob
     - EngineeringHardsuits
-    - # Floofstation section - add your recipes here
+      # Floofstation section - add your recipes here
     - SpaceComputersFloof
     - AtmosToolsFloofstation
-    - # Floofstation section end
+      # Floofstation section end
     - AdvancedConstruction
     - LightingEquipment
   - type: Machine

@@ -1,35 +1,49 @@
 - type: entity
   id: ComputerProgrammableBase
-  parent: BaseStructureDynamic
+  parent: BaseComputer
   name: computer case
   description: A computer case with a built-in monitor and input panel. Requires computer parts to function.
   abstract: true
   components:
   # Visual
   - type: Sprite
-    sprite: _Floof/Objects/Structures/NebulaComputing/computer.rsi
     layers:
-    - state: base
-    - state: working
+    # Everything without comments is taken from the parent
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: generic_keyboard
+    - map: ["computerLayerScreen"] # Custom screen
+      sprite: _Euphoria/Objects/Structures/NebulaComputing/computer.rsi
+      state: screen
+    - map: [ working ] # "Text" on the screen
+      sprite: _Euphoria/Objects/Structures/NebulaComputing/computer.rsi
+      state: working
       shader: unshaded
-      map: [ working ]
-    - state: printing
-      shader: unshaded
-      map: [ printing ]
+    - map: ["computerLayerKeys"]
+      state: generic_keys
+    - map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+      state: generic_panel_open
   - type: Appearance
   - type: GenericVisualizer
     visuals:
-      enum.PowerDeviceVisuals.Powered:
+      # Everything without comments is taken from the parent
+      enum.ComputerVisuals.Powered:
+        computerLayerScreen:
+          True: { visible: true, shader: unshaded }
+          False: { visible: false }
+        computerLayerKeys:
+          True: { visible: true, shader: unshaded }
+          False: { visible: true, shader: shaded }
         working:
-          True: { visible: true }
+          True: { visible: true, shader: unshaded }
           False: { visible: false }
-      # TODO
-      enum.ProgrammableComputerVisuals.IsPrinting:
-        printing:
-          True: { visible: true }
-          False: { visible: false }
-  - type: InteractionOutline
-  # Slots
+      enum.WiresVisuals.MaintenancePanelState:
+        enum.WiresVisualLayers.MaintenancePanel:
+          True: { visible: false }
+          False: { visible: true }
+  # Slots for components
+  # Right now they aren't hotswappable
   - type: ContainerContainer
     containers:
       cpu: !type:Container
@@ -40,11 +54,10 @@
   - type: Clickable
   - type: ActivatableUI
     key: enum.ProgrammableComputerUiKey.Key
-  - type: ActivatableUIRequiresPower
   - type: UserInterface
     interfaces:
       enum.ProgrammableComputerUiKey.Key:
-        type: ProgrammableComputerBUI
+        type: ProgrammableComputerBui
   - type: ProgrammableComputerHost
   # Device links
   - type: DeviceNetwork
@@ -66,12 +79,13 @@
     - CustomPort4
 
 
-# Already assembled
+# Assembled.
+# This entity is used in construction when everything is finished.
 - type: entity
   id: ComputerProgrammableCompleted
-  parent: [BaseStructure, ComputerProgrammableBase]
+  parent: ComputerProgrammableBase
   name: programmable computer
-  description: A computer case with a built-in monitor. This one seems to have a "pre-built" sticker attached to it.
+  description: A computer case with a built-in monitor. This one seems to have been fully assembled.
   suffix: assembled
   components:
   - type: WiresPanel # The in-construction version doesn't have it because it conflicts with the screwing step.

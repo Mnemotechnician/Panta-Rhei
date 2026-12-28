@@ -25,9 +25,7 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
     public event Action? OnClearLogRequested;
 
     private readonly IPrototypeManager _prototypes;
-    private readonly GuidebookSystem _guidebook;
 
-    private ProtoId<GuideEntryPrototype>? _guidebookEntry;
     private bool _codeChangedSinceLastState;
     private (int, int) _lastShownSelection = new(-1, -1);
 
@@ -37,13 +35,12 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
 
         var dependencies = IoCManager.Instance!;
         _prototypes = dependencies.Resolve<IPrototypeManager>();
-        _guidebook = dependencies.Resolve<IEntitySystemManager>().GetEntitySystem<GuidebookSystem>();
         var cache = dependencies.Resolve<IResourceCache>();
         var stylesheet = dependencies.Resolve<IStylesheetManager>();
 
         CompileButton.OnPressed += _ => RequestCompile();
         ClearLogButton.OnPressed += _ => OnClearLogRequested?.Invoke();
-        GuidebookButton.OnPressed += _ => OpenGuidebook();
+        GuidebookButton.OnPressed += _ => Help();
 
         var font = cache.GetFont("/EngineFonts/NotoSans/NotoSansMono-Regular.ttf", 12);
         // God I fucking hate stylesheets. But it's the only way to change the font of a TextEdit.
@@ -117,16 +114,18 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
             LanguageDescription.Text = language.Description is { } description
                 ? Loc.GetString(description)
                 : string.Empty;
-            _guidebookEntry = language.GuidebookEntry;
+
+            var guidebookEntry = language.GuidebookEntry;
+            HelpGuidebookIds = guidebookEntry != null ? new List<ProtoId<GuideEntryPrototype>> { guidebookEntry.Value } : null;
         }
         else
         {
             LanguageName.Text = "???" + msg.Language.Id;
             LanguageDescription.Text = string.Empty;
-            _guidebookEntry = null;
+            HelpGuidebookIds = null;
         }
 
-        GuidebookButton.Disabled = _guidebookEntry is null;
+        GuidebookButton.Disabled = HelpGuidebookIds == null;
 
         if (!_codeChangedSinceLastState && Rope.Collapse(CodeEdit.TextRope) != msg.Code)
             CodeEdit.TextRope = new Rope.Leaf(msg.Code);
@@ -139,11 +138,5 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
         var code = Rope.Collapse(CodeEdit.TextRope).Trim();
         OnCompileRequested?.Invoke(code, RunAfterUploadCheckbox.Pressed);
         _codeChangedSinceLastState = false;
-    }
-
-    private void OpenGuidebook()
-    {
-        if (_guidebookEntry is { } entry)
-            _guidebook.OpenHelp([entry]);
     }
 }

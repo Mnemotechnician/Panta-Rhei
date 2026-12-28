@@ -70,21 +70,21 @@
         name: construction-graph-tag-computer-cpu
         store: cpu
         icon:
-          sprite: _Floof/Objects/Structures/NebulaComputing/components.rsi
+          sprite: _Euphoria/Objects/Structures/NebulaComputing/components.rsi
           state: cpu-basic
         doAfter: 1
       - tag: ComputerRAM
         name: construction-graph-tag-computer-ram
         store: memory
         icon:
-          sprite: _Floof/Objects/Structures/NebulaComputing/components.rsi
+          sprite: _Euphoria/Objects/Structures/NebulaComputing/components.rsi
           state: ram-basic
         doAfter: 1
       - tag: ComputerStorage
         name: construction-graph-tag-computer-storage
         store: storage
         icon:
-          sprite: _Floof/Objects/Structures/NebulaComputing/components.rsi
+          sprite: _Euphoria/Objects/Structures/NebulaComputing/components.rsi
           state: hard-drive-basic
         doAfter: 1
 

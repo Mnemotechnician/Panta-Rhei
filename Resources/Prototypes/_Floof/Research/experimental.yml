@@ -2,10 +2,13 @@
   id: AdvancedComputation
   name: research-technology-advanced-computation
   icon:
-    sprite: _Floof/Objects/Structures/NebulaComputing/computer.rsi
-    state: base
+    sprite: _Euphoria/Objects/Structures/NebulaComputing/components.rsi
+    state: cpu-basic
   discipline: Experimental
   tier: 2
   cost: 5000
   recipeUnlocks:
-  - SpaceComputersFloof
+  - ComputerCPUBasic
+  - ComputerMemoryBasic
+  - ComputerHardDiskBasic
+  - ComputerProgrammer

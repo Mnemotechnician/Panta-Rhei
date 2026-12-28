@@ -1,0 +1,25 @@
+{
+    "version": 1,
+    "license": "CC-BY-SA-3.0",
+    "copyright": "Made by Mnemotechnician for Floofstation.",
+    "size": {
+        "x": 32,
+        "y": 32
+    },
+    "states": [
+        {
+            "name": "screen",
+            "directions": 4
+        },
+        {
+            "name": "working",
+            "delays": [
+              [0.5, 0.5, 0.5, 0.9, 0.9, 0.5, 1.5],
+              [0.5, 0.5, 0.5, 0.9, 0.9, 0.5, 1.5],
+              [0.5, 0.5, 0.5, 0.9, 0.9, 0.5, 1.5],
+              [0.5, 0.5, 0.5, 0.9, 0.9, 0.5, 1.5]
+            ],
+            "directions": 4
+        }
+    ]
+}

@@ -5,7 +5,7 @@
   description: A handheld device used to write programs and upload them into programmable computers.
   components:
   - type: Sprite
-    sprite: _Floof/Objects/Devices/programmer.rsi
+    sprite: _Euphoria/Objects/Devices/programmer.rsi
     state: icon
   - type: Item
     size: Small

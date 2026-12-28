@@ -7,8 +7,9 @@
     MinWidth="800"
     SetSize="900 600">
 
-    <BoxContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
-        <PanelContainer MinWidth="220" Margin="8">
+    <SplitContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
+        <!-- Left panel - language info -->
+        <PanelContainer MinWidth="220" Margin="8" HorizontalExpand="True">
             <PanelContainer.PanelOverride>
                 <graphics:StyleBoxFlat BackgroundColor="#202023" />
             </PanelContainer.PanelOverride>
@@ -21,6 +22,7 @@
             </BoxContainer>
         </PanelContainer>
 
+        <!-- Right panel - code editor, controls, and log output -->
         <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="8">
             <PanelContainer HorizontalExpand="True" VerticalExpand="True">
                 <PanelContainer.PanelOverride>
@@ -54,5 +56,5 @@
                 </ScrollContainer>
             </PanelContainer>
         </BoxContainer>
-    </BoxContainer>
+    </SplitContainer>
 </controls:FancyWindow>
