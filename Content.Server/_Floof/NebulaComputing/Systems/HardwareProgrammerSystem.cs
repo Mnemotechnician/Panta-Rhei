@@ -39,6 +39,7 @@ public sealed partial class HardwareProgrammerSystem : EntitySystem
         Subs.BuiEvents<HardwareProgrammerComponent>(HardwareProgrammerUiKey.Key,
         subs =>
         {
+            subs.Event<ProgrammerSetLanguageRequest>(OnLanguageRequest);
             subs.Event<ProgrammerCompileRequest>(OnCompileRequest);
             subs.Event<ProgrammerClearLogRequest>(OnClearLogRequest);
         });
@@ -125,6 +126,16 @@ public sealed partial class HardwareProgrammerSystem : EntitySystem
 
         target = (targetUid, host);
         return true;
+    }
+
+    private void OnLanguageRequest(Entity<HardwareProgrammerComponent> ent, ref ProgrammerSetLanguageRequest args)
+    {
+        // May want to make checks here if we make it so that different programmers can do different languages
+        ent.Comp.SelectedLanguage = args.ProgrammingLanguage;
+
+        WriteLog(ent, $"[I] Language changed to {args.ProgrammingLanguage}.");
+        if (ent.Comp.Code.Length > 10)
+            WriteLog(ent, "[W] You've already entered some code. Keep in mind that the syntaxes of different languages are not compatible.");
     }
 
     private void OnCompileRequest(Entity<HardwareProgrammerComponent> ent, ref ProgrammerCompileRequest args)

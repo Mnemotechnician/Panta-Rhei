@@ -21,6 +21,12 @@ public sealed partial class PrototypeDropdownWithSearch : BoxContainer
     }
 
     /// <summary>
+    ///     If true, the dropdown automatically sets the title to the name of the chosen item when the user makes a choice (or when <see cref="ChooseOption"/> is called.
+    ///     Does not affect the starting title.
+    /// </summary>
+    public bool TitleFromPrototypeName { get; set; } = false;
+
+    /// <summary>
     ///     Selects dropdown menu text for a prototype.
     /// </summary>
     public Func<IPrototype, string> TextSelector;
@@ -95,9 +101,15 @@ public sealed partial class PrototypeDropdownWithSearch : BoxContainer
         }
     }
 
+    /// <summary>
+    ///     Programmatically changes the currently selected prototype.
+    /// </summary>
     public void ChooseOption(IPrototype entry)
     {
         ToggleMenu(false);
+        if (TitleFromPrototypeName)
+            Title = TextSelector(entry);
+
         OnPrototypeChosen?.Invoke(entry);
     }
 

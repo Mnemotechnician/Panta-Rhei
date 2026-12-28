@@ -1,3 +1,4 @@
+using System.Threading;
 using JetBrains.Annotations;
 
 
@@ -24,7 +25,7 @@ public abstract partial class CompilerBase
     /// <summary>
     ///     Compiles the given source code. Resets previous compiler state first. Implementors should call <see cref="Reset"/> before starting compilation.
     /// </summary>
-    public abstract CompilationResult Compile(string source);
+    public abstract CompilationResult Compile(string source, CancellationToken ct);
 
     /// <summary>
     ///     Clears the compiler's state so that it can be re-used.

@@ -13,7 +13,8 @@ namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Assembly;
 // TODO: code duplication? perhaps extract a base class
 public sealed class VirtualCpuAsmCompilerThread
 {
-    public const int MaxTimeToCompile = 1000;
+    /// <summary>Max time to compile in milliseconds, after this the task is aborted</summary>
+    public const int MaxTimeToCompile = 30_000;
 
     public bool Running => _running && _executorThread?.ThreadState.HasFlag(ThreadState.Running) == true;
     private bool _running;
@@ -117,7 +118,8 @@ public sealed class VirtualCpuAsmCompilerThread
             {
                 // This is... kinda bad? We do this to limit the maximum amount of time a single compilation can take.
                 // It does lead to us spawning new virtual threads though. Wonder if there's a better way.
-                var task = Task.Run(() => job.Compiler.Compile(job.Source));
+                var cts = new CancellationTokenSource();
+                var task = Task.Run(() => job.Compiler.Compile(job.Source, cts.Token), cts.Token);
                 if (!task.IsCompleted)
                     task.Wait(MaxTimeToCompile);
 

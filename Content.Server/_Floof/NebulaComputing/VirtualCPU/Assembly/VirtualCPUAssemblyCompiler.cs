@@ -1,4 +1,5 @@
 using System.Text;
+using System.Threading;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 using Content.Shared._Floof.NebulaComputing.Compilers;
 
@@ -71,6 +72,8 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
     };
 
     private string _input = default!;
+    private CancellationToken _ct = default!;
+
     private int _pos;
     private List<int> _output = new();
     private List<string> _errors = new();
@@ -83,6 +86,9 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
     private int CurrentAddress => _output.Count;
     private string? _startSectionName;
     private Section? CurrentSection = null;
+
+    // Misc
+    private int _lastYield = 0; // Last pos where we yielded the thread
 
 
     /// <summary>
@@ -105,23 +111,32 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
         _labelledAddresses.Clear();
         _startSectionName = null;
         CurrentSection = null;
+        _lastYield = 0;
         Errors = null;
         Output = null;
     }
 
-    public override CompilationResult Compile(string input)
+    public override CompilationResult Compile(string input, CancellationToken ct)
     {
         Reset();
         _input = input;
 
         // Read the input and parse it
-        while (_pos < _input.Length) {
+        while (_pos < _input.Length)
+        {
+            var oldPos = _pos;
             TopLevelStatement();
 
+            // Failsafe because i've already had such an incident. 9 of these will abort
+            if (oldPos == _pos)
+                Error("Assembly reader did not advance. This is a bug in the compiler. Please report it. ");
+
             if (_errors.Count > 9) {
-                _errors.Add("Too many errors. Aborting compilation.");
+                _errors.Add("Too many errors. Aborting compilation."); // Not using Error() cause we don't need a line number
                 break;
             }
+
+            YieldOrAbortIfNecessary();
         }
 
         if (Errored)
@@ -166,6 +181,8 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
     /// </summary>
     private void TopLevelStatement()
     {
+        YieldOrAbortIfNecessary();
+
         if (Match(".section")) {
             if (Identifier() is not { } name) {
                 Error("Expected a section name");
@@ -214,6 +231,8 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
 
     private void SectionStatement()
     {
+        YieldOrAbortIfNecessary();
+
         SkipWS();
         if (Peek() == '.')
         {
@@ -230,9 +249,14 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
             return;
         }
 
+        // It's an instruction or a label.
         // Instruction itself
         if (Identifier() is not {} name)
+        {
+            var next = Next();
+            Error($"Expected instruction or label name, closing bracket, or semicolon. Found '{next}'.");
             return;
+        }
 
         // Identifier followed by a colon is a label
         // God, this is turning into such a mess
@@ -748,6 +772,17 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
         var (line, pos) = GetLineNumberAndPosAt(addr);
         _errors.Add($"{message} at {line}:{pos}.");
         Errors = _errors;
+    }
+
+    /// <summary>Yields the thread if the compiler has read a lot of chars since the last yield; aborts the compilation if requested..</summary>
+    private void YieldOrAbortIfNecessary()
+    {
+        _ct.ThrowIfCancellationRequested();
+
+        if (_pos - _lastYield <= 50000) // arbitrary limit
+            return;
+        Thread.Yield();
+        _lastYield = _pos;
     }
 
     private record struct Operand(DL Location, int Value, string? Label = null);

@@ -2,6 +2,7 @@
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
     xmlns:graphics="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
+    xmlns:ui="clr-namespace:Content.Client._Floof.UI"
     Title="{Loc 'hardware-programmer-window-title'}"
     MinHeight="500"
     MinWidth="800"
@@ -9,18 +10,23 @@
 
     <SplitContainer Orientation="Horizontal" HorizontalExpand="True" VerticalExpand="True">
         <!-- Left panel - language info -->
-        <PanelContainer MinWidth="220" Margin="8" HorizontalExpand="True">
-            <PanelContainer.PanelOverride>
-                <graphics:StyleBoxFlat BackgroundColor="#202023" />
-            </PanelContainer.PanelOverride>
+        <ScrollContainer MinWidth="220" HScrollEnabled="False" VScrollEnabled="True" Margin="8">
+            <PanelContainer HorizontalExpand="True">
+                <PanelContainer.PanelOverride>
+                    <graphics:StyleBoxFlat BackgroundColor="#202023" />
+                </PanelContainer.PanelOverride>
 
-            <BoxContainer Orientation="Vertical" Margin="6" SeparationOverride="6">
-                <Label Text="{Loc 'hardware-programmer-label-language'}" StyleClasses="LabelHeading"/>
-                <Label Name="LanguageName"/>
-                <RichTextLabel Name="LanguageDescription" HorizontalExpand="True"/>
-                <Button Name="GuidebookButton" Text="{Loc 'hardware-programmer-button-guidebook'}"/>
-            </BoxContainer>
-        </PanelContainer>
+                <BoxContainer Orientation="Vertical" Margin="6" SeparationOverride="6">
+                    <Label Text="{Loc 'hardware-programmer-label-language'}" StyleClasses="LabelHeading"/>
+                    <ui:PrototypeDropdownWithSearch
+                        Name="LanguageDropdown"
+                        Title="{Loc 'hardware-programmer-dropdown-language-title'}"
+                        TitleFromPrototypeName="True"/>
+                    <RichTextLabel Name="LanguageDescription" HorizontalExpand="True"/>
+                    <Button Name="GuidebookButton" Text="{Loc 'hardware-programmer-button-guidebook'}"/>
+                </BoxContainer>
+            </PanelContainer>
+        </ScrollContainer>
 
         <!-- Right panel - code editor, controls, and log output -->
         <BoxContainer Orientation="Vertical" HorizontalExpand="True" VerticalExpand="True" Margin="8">
