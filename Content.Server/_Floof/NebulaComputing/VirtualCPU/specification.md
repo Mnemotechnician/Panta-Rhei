@@ -46,12 +46,14 @@ The remaining 3rd and 4th bytes are reserved for per-instruction use (the jmp an
 | ENTER       | num         | Enter a new stack frame (pushing RBP on the stack and copying RSP to RBP) and allocate num variables on the stack.                    |
 | LEAVE       |             | Leave the current stack frame (setting the RSP register to RBP and popping RBP from the stack) and thus dropping all local variables. |
 | HALT        |             | Stop execution of the program.                                                                                                        |
+| YIELD       |             | Skip the remainder of the CPU's current computational turn and resume from the next instruction on the next turn. Useful to call while spin-waiting on the clock port. |
 
 ## IO remarks
 In ECS mode (in-game), the in/out instructions do different things depending on the number of the port.
 
 - Port 0 typically corresponds to the terminal console.
 - Port 1 typically corresponds to the storage drive interface (TOOD)
+- Port 9 corresponds to the clock: reading returns the time in milliseconds since startup, writing sets the start time to the current time minus the written value.
 - Ports 11..14 correspond to the 1..4 device links (pins you can connect to other devices via a multitool). Be careful, reading from those may block!
 - Ports 21..24 return whether the respective 1..4 device links have any ready inputs.
 

@@ -77,9 +77,12 @@ inc rax, rax
 
 ## Simple instructions
 These instructions take no operands:
-- `nop`
-- `halt`
-- `leave`
+- `nop` - do nothing.
+- `halt` - stop execution completely.
+- `yield` - skips the remainder of the CPU's current computational turn and resumes from the next instruction on the next turn.
+  Useful to call while spin-waiting on the clock, so the CPU does not burn its whole instruction budget polling.
+- `leave` - exit from a function. This resets the stack pointer to the beginning of the current stack frame, then pops a function return address and jumps to that address.
+  Use it like "return" in higher-level languages.
 - `invalid`
 
 ## Data movement

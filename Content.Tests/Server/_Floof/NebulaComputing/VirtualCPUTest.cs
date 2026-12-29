@@ -136,6 +136,28 @@ public sealed class VirtualCpuTest
     }
 
     [Test]
+    public void TestYieldSkipsRemainingTurn()
+    {
+        int[] program =
+        [
+            Opcode(IS.Out, DL.Immediate, DL.Immediate), 0, 'A',
+            Opcode(IS.Yield),
+            Opcode(IS.Out, DL.Immediate, DL.Immediate), 0, 'B',
+            Opcode(IS.Halt),
+        ];
+
+        var cpu = CreateTestCpu(0, program);
+
+        cpu.ProcessTicks(100);
+        Assert.That(cpu.Halted, Is.False);
+        Assert.That((cpu.IOProvider as ConsoleIoProvider)?.CombinedOutput, Is.EqualTo("A"));
+
+        cpu.ProcessTicks(100);
+        Assert.That(cpu.Halted, Is.True);
+        Assert.That((cpu.IOProvider as ConsoleIoProvider)?.CombinedOutput, Is.EqualTo("AB"));
+    }
+
+    [Test]
     public void TestDivisionByZeroHaltsWithError()
     {
         int[] program =

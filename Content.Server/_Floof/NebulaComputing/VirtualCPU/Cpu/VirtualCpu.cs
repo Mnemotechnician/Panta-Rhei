@@ -72,17 +72,25 @@ public sealed class VirtualCPU(
     public bool Waiting { get; private set; }
 
     /// <summary>
+    ///     If set to true during the execution of an instruction,
+    ///     the CPU skips the remainder of its current computational turn,
+    ///     resuming from the next instruction on the next turn.
+    /// </summary>
+    public bool Yielding { get; private set; }
+
+    /// <summary>
     ///     Resets the CPU and sets the program counter to the specified value.
     /// </summary>
     public void Reset(uint pc)
     {
-        Halted = Waiting = false;
+        Halted = Waiting = Yielding = false;
         ProgramCounter = pc;
         StackPos = StackBeginAddr;
     }
 
     public void ProcessTicks(int ticks)
     {
+        Yielding = false;
         while (ticks > 0 && !Halted)
         {
             Waiting = false;
@@ -110,6 +118,9 @@ public sealed class VirtualCPU(
                 ProgramCounter = previousPC;
                 break;
             }
+
+            if (Yielding)
+                break;
         }
     }
 
@@ -142,6 +153,10 @@ public sealed class VirtualCPU(
 
             case IS.Halt:
                 Halted = true;
+                return 1;
+
+            case IS.Yield:
+                Yielding = true;
                 return 1;
 
             case IS.Mov:

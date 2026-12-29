@@ -25,6 +25,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
     {
         {"nop",     (byte) IS.Nop},
         {"halt",    (byte) IS.Halt},
+        {"yield",   (byte) IS.Yield},
         {"leave",   (byte) IS.Leave},
         {"invalid", (byte) IS.Invalid}
     };
