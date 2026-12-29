@@ -27,6 +27,7 @@ programmable-computer-debugger-invalid-address = Invalid address or size.
 programmable-computer-debugger-no-dump = No data yet. Enter an address and press "Dump memory".
 programmable-computer-debugger-out-of-range = Address is outside of RAM (total {$total} cells).
 
+programmable-computer-error-no-power = {THE($uid)} has no power.
 programmable-computer-error-no-cpu = {THE($uid)} has no CPU to run on.
 programmable-computer-error-bad-cpu = {THE($uid)} has an incompatible CPU.
 programmable-computer-error-no-memory = {THE($uid)} has no memory to store data in.

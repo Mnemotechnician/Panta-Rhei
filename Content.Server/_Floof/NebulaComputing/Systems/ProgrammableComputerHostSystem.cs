@@ -3,6 +3,7 @@ using Content.Server._Floof.NebulaComputing.Components;
 using Content.Server._Floof.NebulaComputing.VirtualCPU;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 using Content.Server.GameTicking;
+using Content.Server.Power.EntitySystems;
 using Content.Shared.GameTicking;
 using Content.Shared.Popups;
 using Content.Shared.Power;
@@ -30,8 +31,8 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
 
         SubscribeLocalEvent<CpuComponent, ComponentShutdown>(OnCPUShuttingDown);
         SubscribeLocalEvent<CpuComponent, EntGotRemovedFromContainerMessage>(OnCPURemoved);
-        SubscribeLocalEvent<ProgrammableComputerHostComponent, PowerChangedEvent>(OnPowerChanged);
 
+        InitializePower();
         InitializePortsHandling();
         InitializeUI();
     }
@@ -71,20 +72,6 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
             _executorThread.RemoveProcessedCpu(executor);
     }
 
-    private void OnPowerChanged(Entity<ProgrammableComputerHostComponent> ent, ref PowerChangedEvent args)
-    {
-        if (args.Powered)
-            return;
-
-        // Reset the executor
-        if (ent.Comp.Cpu?.Comp.Executor is {} executor)
-            _executorThread.RemoveProcessedCpu(executor);
-
-        // RAM is currently unaffected because there's no way to write programs to the disk.
-        // if (ent.Comp.Memory?.Comp?.RandomAccessData is { } memory)
-        //     Nullify(memory);
-    }
-
     /// <summary>
     ///     Tries to set up the computer memory and other things.
     /// </summary>
@@ -98,6 +85,13 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
         bool resetNonPersistent = false,
         bool resetPersistent = false)
     {
+        // No powuh?
+        if (!CanComputerWork(ent))
+        {
+            error = "programmable-computer-error-no-power";
+            return false;
+        }
+
         // Note: the misleading name is caused by the fact that initially computers used ItemSlots to store components
         // It's been changed because turns out the construction system doesn't support them. It may change in the future.
         bool TryGetContainerSlot(string name, [NotNullWhen(true)] out EntityUid? result)

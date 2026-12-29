@@ -100,10 +100,13 @@
   # Powered
   - type: ExtensionCableReceiver
   - type: ApcPowerReceiver
-    powerLoad: 5000 # running assembly is power-consuming, you know?
+  - type: ApcPowerReceiverBattery
+    idleLoad: 3000 # running assembly is power-consuming, you know?
+    batteryRechargeRate: 1000 # Way slower
   - type: Battery
     maxCharge: 30000 # Enough to survive a power flicker, but not to stay powered during outage
     startingCharge: 0
+  - type: ExaminableBattery
   - type: LitOnPowered
   - type: PointLight
     radius: 1.5
@@ -117,6 +120,17 @@
   parent: ComputerProgrammableBase
   suffix: under construction
   components:
+  - type: Sprite
+    layers:
+    # Everything without comments is taken from the parent
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: generic_keyboard
+    - map: ["computerLayerKeys"]
+      state: generic_keys
+    - map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+      state: generic_panel_open
   - type: Construction
     graph: ComputerProgrammable
     node: frameMissingWires
