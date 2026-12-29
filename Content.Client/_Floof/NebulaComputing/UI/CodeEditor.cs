@@ -36,25 +36,28 @@ public sealed partial class CodeEditor : Control
     public Color TextColor { get; set; } = Color.White;
     public Color CaretColor { get; set; } = Color.White;
     public Color SelectionColor { get; set; } = Color.CornflowerBlue.WithAlpha(0.25f);
-    public Color LineNumberColor { get; set; } = Color.WhiteSmoke;
+    public Color LineNumberColor { get; set; } = Color.FromHex("#808080");
     public Color PlaceholderColor { get; set; } = Color.FromHex("#7A7A7A");
 
     public string? Placeholder { get; set; }
 
     public bool Editable { get; set; } = true;
 
+    /// <summary>If true, this control will skip measuring itself and report its desired size as (0, 0), allowing constraint-based sizing.</summary>
+    public bool SkipMeasurement { get; set; } = false;
+
     /// <summary>Replace tabs with spaces?</summary>
-    public bool SoftTabs = true;
-    public int SoftTabWidth = 2;
+    public bool SoftTabs { get; set; } = true;
+    public int SoftTabWidth { get; set; } = 2;
 
     /// <summary>Render line numbers?</summary>
     public bool LineNumbers { get; set; } = true;
-    public float LineNumberLength = 5;
+    public float LineNumberLength { get; set; } = 5;
     /// <summary>If true, <see cref="LineNumberLength"/> is computed automatically.</summary>
-    public bool AutoLineNumberLength = true;
+    public bool AutoLineNumberLength { get; set; } = true;
 
-    public float TextMargin = 2f;
-    public int LineLengthHardCap = 2048;
+    public float TextMargin { get; set; } = 2f;
+    public int LineLengthHardCap { get; set; } = 2048;
 
     public CodeEditor()
     {
@@ -115,6 +118,24 @@ public sealed partial class CodeEditor : Control
         UpdateScrollRange();
     }
 
+    private void UpdateScrollRange()
+    {
+        var maxWidth = MeasureLongestLine();
+        _scrollBarX.Page = PixelWidth;
+        _scrollBarX.MaxValue = Math.Max(PixelWidth, maxWidth);
+        _scrollBarX.Visible = PixelWidth < maxWidth;
+
+        var totalHeight = GetFont().GetLineHeight(UIScale) * _lineStarts.Count;
+        _scrollBarY.Page = PixelHeight;
+        _scrollBarY.MaxValue = Math.Max(PixelHeight, totalHeight);
+        _scrollBarY.Visible = PixelHeight < totalHeight;
+
+        // Add a margin to both scrollbars so they dont overlap
+        var scrollbarThickness = _scrollBarX.Height;
+        _scrollBarX.Margin = new(0, 0, scrollbarThickness, 0);
+        _scrollBarY.Margin = new(0, 0, 0, scrollbarThickness);
+    }
+
     private void RebuildLineStarts()
     {
         _lineStarts.Clear();
@@ -131,6 +152,7 @@ public sealed partial class CodeEditor : Control
         UpdateScrollRange();
         EnsureCaretVisible();
         OnTextChanged?.Invoke();
+        InvalidateMeasure();
     }
 
     /// <summary>Returns the index at which the given line ends, inclusive. In many cases it will be the index of a newline character, or the EOF.</summary>
@@ -155,27 +177,6 @@ public sealed partial class CodeEditor : Control
         return lo;
     }
 
-    private Font GetFont() => FontOverride ?? UserInterfaceManager.ThemeDefaults.DefaultFont;
-
-    private static Rune DecodeRune(string text, int index, out int length)
-    {
-        // DecodeFromUtf16 and similar methods are failing sandbox checks due to their return types
-        if (!Rune.TryGetRuneAt(text, index, out var rune))
-        {
-            length = 1;
-            return Rune.ReplacementChar;
-        }
-        length = rune.Utf16SequenceLength;
-        return rune;
-    }
-
-    private void ResetBlink()
-    {
-        _blinkTime = 0;
-        _blinkOn = true;
-    }
-
-
     private void EnsureCaretVisible()
     {
         var lineHeight = GetFont().GetLineHeight(UIScale);
@@ -190,5 +191,24 @@ public sealed partial class CodeEditor : Control
             _scrollBarY.ValueTarget = top;
         else if (bottom > viewBottom)
             _scrollBarY.ValueTarget = bottom - PixelHeight;
+    }
+
+    protected override Vector2 MeasureOverride(Vector2 availableSize)
+    {
+        if (SkipMeasurement)
+            return new(0, 0);
+
+        var width = MeasureLongestLine();
+        var height = (float) GetFont().GetLineHeight(UIScale) * _lineStarts.Count;
+
+        width += TextMargin;
+        height += TextMargin;
+
+        if (LineNumbers)
+            width += ComputedLineNumberPanelWidth + TextMargin;
+
+        // MeasureCore expects size in virtual pixels. Interestingly enough, we cannot just compute and return everything at UiScale=1,
+        // because FontManager will truncate resulting font sizes to nearest integers and cause rounding errors.
+        return new(width / UIScale, height / UIScale);
     }
 }

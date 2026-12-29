@@ -51,18 +51,23 @@
                 </PanelContainer.PanelOverride>
 
                 <Control HorizontalExpand="True" VerticalExpand="True">
-                    <nebu:CodeEditor Name="CodeEdit" HorizontalExpand="True" VerticalExpand="True"/>
+                    <nebu:CodeEditor
+                        Name="CodeEdit"
+                        HorizontalExpand="True"
+                        VerticalExpand="True"
+                        SkipMeasurement="True"
+                        Placeholder="Enter code here"/>
 
                     <Label
                         Name="CursorStats"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
                         HorizontalExpand="True"
-                        Margin="2"/>
+                        Margin="16"/>
                 </Control>
             </PanelContainer>
 
-            <BoxContainer Orientation="Horizontal" Margin="0,4">
+            <BoxContainer Orientation="Horizontal" Margin="0,4" MinHeight="40">
                 <Button Name="CompileButton" Text="{Loc 'hardware-programmer-button-compile'}"/>
                 <CheckBox Name="RunAfterUploadCheckbox" Text="{Loc 'hardware-programmer-checkbox-run'}" Pressed="True"/>
                 <Button Name="ClearLogButton" Text="{Loc 'hardware-programmer-button-clear-log'}"/>

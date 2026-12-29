@@ -1,10 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Text;
+using Content.Client._Floof.NebulaComputing.UI;
 using Content.Client.Guidebook.Richtext;
+using Content.Client.Resources;
 using Content.Client.Stylesheets;
 using JetBrains.Annotations;
 using Robust.Client.Graphics;
+using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 
@@ -69,10 +72,14 @@ public sealed class CodeBlock : PanelContainer, IDocumentTag
         var cleanLines = text.ToString().Split('\n').Select(it => it.Trim().TrimStart('|'));
         var cleanText = string.Join('\n', cleanLines);
 
-        AddChild(new Label
+        var cache = IoCManager.Resolve<IResourceCache>();
+        var codeblock = new CodeEditor()
         {
             Text = cleanText,
-            StyleClasses = { StyleClass.Monospace },
-        });
+            FontOverride = cache.GetFont("/EngineFonts/NotoSans/NotoSansMono-Regular.ttf", 12),
+            RuneColorProvider = null, // TODO
+            Editable = false,
+        };
+        AddChild(codeblock);
     }
 }

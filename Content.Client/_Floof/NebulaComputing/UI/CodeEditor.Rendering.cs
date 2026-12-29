@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Text;
 using Robust.Client.Graphics;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Timing;
@@ -30,6 +31,8 @@ public sealed partial class CodeEditor
         return x;
     }
 
+    private Font GetFont() => FontOverride ?? UserInterfaceManager.ThemeDefaults.DefaultFont;
+
     private float SpaceAdvance() =>
         GetFont().GetCharMetrics(new(' '), UIScale, true)?.Advance ?? 1f;
 
@@ -47,20 +50,22 @@ public sealed partial class CodeEditor
         return max;
     }
 
-    private void UpdateScrollRange()
+    private static Rune DecodeRune(string text, int index, out int length)
     {
-        var maxWidth = MeasureLongestLine();
-        _scrollBarX.Page = PixelWidth;
-        _scrollBarX.MaxValue = Math.Max(PixelWidth, maxWidth);
+        // DecodeFromUtf16 and similar methods are failing sandbox checks due to their return types
+        if (!Rune.TryGetRuneAt(text, index, out var rune))
+        {
+            length = 1;
+            return Rune.ReplacementChar;
+        }
+        length = rune.Utf16SequenceLength;
+        return rune;
+    }
 
-        var lineHeight = GetFont().GetLineHeight(UIScale);
-        _scrollBarY.Page = PixelHeight;
-        _scrollBarY.MaxValue = Math.Max(PixelHeight, _lineStarts.Count * lineHeight);
-
-        // Add a margin to both scrollbars so they dont overlap
-        var scrollbarThickness = _scrollBarX.Height;
-        _scrollBarX.Margin = new(0, 0, scrollbarThickness, 0);
-        _scrollBarY.Margin = new(0, 0, 0, scrollbarThickness);
+    private void ResetBlink()
+    {
+        _blinkTime = 0;
+        _blinkOn = true;
     }
 
     protected override void FrameUpdate(FrameEventArgs args)
@@ -86,6 +91,10 @@ public sealed partial class CodeEditor
         var scrollX = _scrollBarX.Value - TextMargin;
         var scrollY = _scrollBarY.Value - TextMargin;
 
+        var left = -scrollX;
+        if (LineNumbers)
+            left += ComputedLineNumberPanelWidth;
+
         // Placeholder
         if (_text.Length == 0)
         {
@@ -94,7 +103,7 @@ public sealed partial class CodeEditor
                 var placeholderPos = new Vector2(0, -scrollY + ascent);
                 handle.DrawString(font, placeholderPos, Placeholder, scale, PlaceholderColor);
             }
-
+            DrawCaret();
             return;
         }
 
@@ -106,12 +115,9 @@ public sealed partial class CodeEditor
         var selectionUpper = SelectionUpper;
         var spaceAdvance = SpaceAdvance();
         var textColorProvider = RuneColorProvider;
+        var lineNumberColorProvider = new Func<int, Color>((_) => LineNumberColor);
 
         // We draw only those lines that are visible. However, we don't bother culling individual characters
-        var left = -scrollX;
-        if (LineNumbers)
-            left += ComputedLineNumberPanelWidth;
-
         for (var line = firstLine; line <= lastLine; line++)
         {
             var lineStart = _lineStarts[line];
@@ -124,7 +130,7 @@ public sealed partial class CodeEditor
             {
                 var lineNumberLeft = left - ComputedLineNumberPanelWidth;
                 var lineNumberText = (line + 1).ToString();
-                DrawCustomText(handle, lineNumberText, lineNumberLeft, baseline, 0, lineNumberText.Length, null, font, scale);
+                DrawCustomText(handle, lineNumberText, lineNumberLeft, baseline, 0, lineNumberText.Length, lineNumberColorProvider, font, scale);
             }
 
             // Sanity check so we dont crash the client
@@ -152,8 +158,13 @@ public sealed partial class CodeEditor
         }
 
         // Caret
-        if (HasKeyboardFocus() && _blinkOn)
+        DrawCaret();
+
+        void DrawCaret()
         {
+            if (!HasKeyboardFocus() || !_blinkOn)
+                return;
+
             var caretLine = GetLineIndex(_caret);
             var caretStart = _lineStarts[caretLine];
             var caretX = MeasureX(font, scale, caretStart, _caret, left);

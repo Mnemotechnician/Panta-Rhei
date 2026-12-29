@@ -70,7 +70,6 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
 
         var font = cache.GetFont("/EngineFonts/NotoSans/NotoSansMono-Regular.ttf", 12);
         CodeEdit.FontOverride = font;
-        CodeEdit.Placeholder = "Enter code here";
         CodeEdit.RuneColorProvider = index => index >= 0 && index < _highlight.Length ? _highlight[index] : Color.WhiteSmoke;
         CodeEdit.OnTextChanged += () =>
         {

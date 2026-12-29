@@ -121,8 +121,9 @@
 
   - nop - do nothing.
   - halt - stop execution.
-  - leave - tear down the current stack frame (set rsp to rbp, pop the old rbp).
+  - leave - tear down the current stack frame (set rsp to rbp, pop the old rbp from the stack).
   - invalid - always triggers an illegal instruction error; useful for marking non-executable space.
+  - yield - pause CPU execution until the next tick (usually waits ~200ms per call, but don't rely on it being precise)
 
   ## Data movement
 
