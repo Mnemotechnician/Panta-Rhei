@@ -140,8 +140,6 @@ public sealed partial class HardwareProgrammerSystem : EntitySystem
 
     private void OnCompileRequest(Entity<HardwareProgrammerComponent> ent, ref ProgrammerCompileRequest args)
     {
-        ent.Comp.Code = args.Code;
-
         if (args.Code.Length == 0)
         {
             WriteLog(ent, "[E] Please enter some code before compiling.");
@@ -153,6 +151,8 @@ public sealed partial class HardwareProgrammerSystem : EntitySystem
             WriteLog(ent, $"[E] Input code is too long (max: {ent.Comp.MaxProgramLength} chars)!");
             return;
         }
+
+        ent.Comp.Code = args.Code;
 
         if (!_prototypes.TryIndex(ent.Comp.SelectedLanguage, out var language))
         {

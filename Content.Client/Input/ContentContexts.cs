@@ -18,6 +18,8 @@ namespace Content.Client.Input
             // Floofstation section
             common.AddFunction(ContentKeyFunctions.FocusSubtle);
             common.AddFunction(ContentKeyFunctions.FocusSubtleOOC);
+            // Code editor
+            common.AddFunction(ContentKeyFunctions.TabCancel);
             // Floofstation section end
             common.AddFunction(ContentKeyFunctions.FocusWhisperChat);
             common.AddFunction(ContentKeyFunctions.FocusRadio);

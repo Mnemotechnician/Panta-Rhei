@@ -3,7 +3,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Content.Client.Guidebook;
 using Content.Client.Resources;
-using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._Floof.NebulaComputing.Prototypes;
 using Content.Shared._Floof.NebulaComputing.UI;
@@ -13,9 +12,9 @@ using Robust.Client.ResourceManagement;
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Client.UserInterface.XAML;
+using Robust.Shared.Maths;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
-using Robust.Shared.Utility;
 
 
 namespace Content.Client._Floof.NebulaComputing.UI;
@@ -35,6 +34,9 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
     private bool _codeChangedSinceLastState;
     private (int, int) _lastShownSelection = new(-1, -1);
 
+    /// <summary>Cached text highlight colors</summary>
+    private Color[] _highlight = Array.Empty<Color>();
+
     public HardwareProgrammerWindow()
     {
         RobustXamlLoader.Load(this);
@@ -43,7 +45,6 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
         _prototypes = dependencies.Resolve<IPrototypeManager>();
         _dialogManager = dependencies.Resolve<IFileDialogManager>();
         var cache = dependencies.Resolve<IResourceCache>();
-        var stylesheet = dependencies.Resolve<IStylesheetManager>();
 
         // Language dropdown
         if (_prototypes.TryGetKindFrom<ProgrammingLanguagePrototype>(out var kind))
@@ -68,15 +69,14 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
         GuidebookButton.OnPressed += _ => Help();
 
         var font = cache.GetFont("/EngineFonts/NotoSans/NotoSansMono-Regular.ttf", 12);
-        // God I fucking hate stylesheets. But it's the only way to change the font of a TextEdit.
-        var monospaceStylesheet = new Stylesheet(
-            stylesheet.SheetNanotrasen.Rules.AsEnumerable()
-            .Append(new(new SelectorElement(typeof(TextEdit), null, null, null), [new("font", font)]))
-            .ToList());
-
-        CodeEdit.OnTextChanged += _ => _codeChangedSinceLastState = true;
-        CodeEdit.Placeholder = new Rope.Leaf("Enter code here");
-        CodeEdit.Stylesheet = monospaceStylesheet;
+        CodeEdit.FontOverride = font;
+        CodeEdit.Placeholder = "Enter code here";
+        CodeEdit.RuneColorProvider = index => index >= 0 && index < _highlight.Length ? _highlight[index] : Color.WhiteSmoke;
+        CodeEdit.OnTextChanged += () =>
+        {
+            _codeChangedSinceLastState = true;
+            UpdateHighlighting();
+        };
 
         LogOutput.FontOverride = cache.GetFont("/EngineFonts/NotoSans/NotoSansMono-Regular.ttf", 10);
     }
@@ -90,15 +90,15 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
     private void UpdateSelectionText()
     {
         // Update the cursor position text only if it has changed
-        var selectionStart = CodeEdit.SelectionLower.Index;
-        var selectionEnd = CodeEdit.SelectionUpper.Index;
+        var selectionStart = CodeEdit.SelectionLower;
+        var selectionEnd = CodeEdit.SelectionUpper;
         if (!VisibleInTree || _lastShownSelection.Item1 == selectionStart && _lastShownSelection.Item2 == selectionEnd)
             return;
 
         _lastShownSelection = (selectionStart, selectionEnd);
 
         // Hopefully this isn't too expensive...
-        var text = Rope.Collapse(CodeEdit.TextRope);
+        var text = CodeEdit.Text;
         (int line, int col) GetLineCol(int index)
         {
             if (index >= text.Length)
@@ -156,15 +156,24 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
 
         GuidebookButton.Disabled = HelpGuidebookIds == null;
 
-        if (!_codeChangedSinceLastState && Rope.Collapse(CodeEdit.TextRope) != msg.Code)
-            CodeEdit.TextRope = new Rope.Leaf(msg.Code);
+        if (!_codeChangedSinceLastState && CodeEdit.Text != msg.Code)
+        {
+            CodeEdit.Text = msg.Code;
+            UpdateHighlighting();
+        }
 
         LogOutput.Text = string.Join('\n', msg.Log);
     }
 
+    private void UpdateHighlighting()
+    {
+        // This is ai slop, needs a rewrite
+        // _highlight = NebulaAsmSyntax.Highlight(CodeEdit.Text);
+    }
+
     private void RequestCompile()
     {
-        var code = Rope.Collapse(CodeEdit.TextRope).Trim();
+        var code = CodeEdit.Text.Trim();
         OnCompileRequested?.Invoke(code, RunAfterUploadCheckbox.Pressed);
         _codeChangedSinceLastState = false;
     }
@@ -182,7 +191,7 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
 
         try
         {
-            var text = Rope.Collapse(CodeEdit.TextRope);
+            var text = CodeEdit.Text;
             await using var writer = new StreamWriter(file.Value.fileStream);
             writer.Write(text);
         }
@@ -199,7 +208,8 @@ public sealed partial class HardwareProgrammerWindow : FancyWindow
         {
             using var reader = new StreamReader(file);
             var text = await reader.ReadToEndAsync();
-            CodeEdit.TextRope = Rope.Rebalance(new Rope.Leaf(text));
+            CodeEdit.Text = text;
+            UpdateHighlighting();
             _codeChangedSinceLastState = true;
         }
         catch (Exception e) { return; }

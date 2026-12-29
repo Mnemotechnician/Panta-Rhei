@@ -3,6 +3,7 @@
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
     xmlns:graphics="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
     xmlns:ui="clr-namespace:Content.Client._Floof.UI"
+    xmlns:nebu="clr-namespace:Content.Client._Floof.NebulaComputing.UI"
     Title="{Loc 'hardware-programmer-window-title'}"
     MinHeight="500"
     MinWidth="800"
@@ -50,7 +51,7 @@
                 </PanelContainer.PanelOverride>
 
                 <Control HorizontalExpand="True" VerticalExpand="True">
-                    <TextEdit Name="CodeEdit" HorizontalExpand="True" VerticalExpand="True"/>
+                    <nebu:CodeEditor Name="CodeEdit" HorizontalExpand="True" VerticalExpand="True"/>
 
                     <Label
                         Name="CursorStats"

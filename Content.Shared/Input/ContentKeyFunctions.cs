@@ -27,6 +27,8 @@ namespace Content.Shared.Input
         // Floofstation section
         public static readonly BoundKeyFunction FocusSubtle = "FocusSubtle";
         public static readonly BoundKeyFunction FocusSubtleOOC = "FocusSubtleOOC";
+        // Code editor
+        public static readonly BoundKeyFunction TabCancel = "TabCancel";
         // Floofstation section end
         public static readonly BoundKeyFunction CycleChatChannelForward = "CycleChatChannelForward";
         public static readonly BoundKeyFunction CycleChatChannelBackward = "CycleChatChannelBackward";

@@ -141,6 +141,10 @@ binds:
 - function: FocusSubtleOOC
   mod1: Shift
   key: LBracket
+# Code editor
+- function: TabCancel
+  mod1: Shift
+  key: Tab
 # Floofstation section end
 - function: EditorLinePlace
   type: State
