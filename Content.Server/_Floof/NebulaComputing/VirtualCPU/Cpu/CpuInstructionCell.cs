@@ -86,5 +86,7 @@ public struct CpuInstructionCell
         ///     the name of the register is specified after this instruction.
         /// </summary>
         Dynamic,
+
+        Invalid,
     }
 }

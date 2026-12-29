@@ -218,7 +218,10 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
             }
 
             if (!MatchOrError("{"))
+            {
+                Error($"Expected a section opening bracket.");
                 return;
+            }
 
             // Output invalid instructions before and after the section
             // This is to ensure the executor will never reach the end of section
@@ -290,7 +293,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
         // God, this is turning into such a mess
         if (Match(":"))
         {
-            _labels.Add(new Label(name, CurrentAddress, CurrentSection));
+            _labels.Add(new(name, CurrentAddress, CurrentSection));
             return;
         }
 
@@ -306,7 +309,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
         // Binary operations
         if (BinaryOperations.TryGetValue(name, out var operationType))
         {
-            EmitInstruction(IS.Binary, operationType, Operands(3));
+            EmitInstruction(IS.Binary, operationType, Operands(3, 0));
             EndOfStatement();
             return;
         }
@@ -314,7 +317,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
         // Unary operations
         if (UnaryOperations.TryGetValue(name, out var unaryType))
         {
-            EmitInstruction(IS.Unary, unaryType, Operands(2));
+            EmitInstruction(IS.Unary, unaryType, Operands(2, 0));
             EndOfStatement();
             return;
         }
@@ -330,7 +333,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
         switch (name)
         {
             case "mov":
-                EmitInstruction(IS.Mov, Operands(2));
+                EmitInstruction(IS.Mov, Operands(2, 0));
                 break;
 
             case "push":
@@ -372,7 +375,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
                 break;
 
             case "in":
-                EmitInstruction(IS.In, Operands(2));
+                EmitInstruction(IS.In, Operands(2, 1));
                 break;
 
             case "call":
@@ -382,7 +385,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
             case "ret":
             {
                 SkipWS();
-                var num = Peek() is ';' or '}' or '\0' ? new Operand(DL.Immediate, 0) : ParseOperand();
+                var num = Peek() is ';' or '}' or '\0' ? new(DL.Immediate, 0) : ParseOperand();
                 EmitInstruction(IS.Ret, num);
                 break;
             }
@@ -397,7 +400,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
             {
                 // Optional label
                 if (Identifier() is {} label)
-                    _labels.Add(new Label(label, CurrentAddress, CurrentSection));
+                    _labels.Add(new(label, CurrentAddress, CurrentSection));
 
                 // First initializer always exists, rest way or may not
                 // ARRAY SUPPORT HOLY SHIT
@@ -435,15 +438,21 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
 
     /// <summary>
     ///     Reads a comma-separated list of a fixed number of operands.
+    ///     If <paramref name="destinationIndex"/> matches an operands index, throws an error if that operand is an immediate value (cannot be written to).
     /// </summary>
-    private Operand[] Operands(int count)
+    private Operand[] Operands(int count, int destinationIndex = -1)
     {
         var operands = new Operand[count];
         for (var i = 0; i < count; i++)
         {
             if (i > 0 && !MatchOrError(","))
                 break;
-            operands[i] = ParseOperand();
+
+            var operand = ParseOperand();
+            operands[i] = operand;
+
+            if (destinationIndex == i && operand.Location == DL.Immediate)
+                Error($"Destination operand #{destinationIndex + 1} cannot be an immediate value. You are likely missing brackets around a variable name.");
         }
 
         return operands;
@@ -529,17 +538,17 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
                     }
                 }
 
-                return new Operand(DL.Dynamic, RegisterOperand(register, offset, shift));
+                return new(DL.Dynamic, RegisterOperand(register, offset, shift));
             }
 
             Operand staticOperand;
             if (identifier is not null)
-                staticOperand = new Operand(DL.Static, int.MaxValue, identifier);
+                staticOperand = new(DL.Static, int.MaxValue, identifier);
             else if (Integer() is { } address)
-                staticOperand = new Operand(DL.Static, address);
+                staticOperand = new(DL.Static, address);
             else {
                 Error("Expected a memory address");
-                staticOperand = new Operand(DL.Static, 0);
+                staticOperand = new(DL.Static, 0);
             }
 
             MatchOrError("]");
@@ -547,18 +556,18 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
         }
 
         if (Integer() is { } immediate)
-            return new Operand(DL.Immediate, immediate);
+            return new(DL.Immediate, immediate);
 
         if (Identifier() is { } name)
         {
             if (RegisterHelpers.TryParse(name, out var register))
-                return new Operand(DL.Register, RegisterOperand(register));
+                return new(DL.Register, RegisterOperand(register));
 
-            return new Operand(DL.Immediate, int.MaxValue, name);
+            return new(DL.Immediate, int.MaxValue, name);
         }
 
         Error("Expected an operand");
-        return new Operand(DL.Immediate, 0);
+        return new(DL.Immediate, 0);
     }
 
     /// <summary>
@@ -806,7 +815,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
             addr = _pos;
 
         var (line, pos) = GetLineNumberAndPosAt(addr);
-        _errors.Add($"{message} at {line}:{pos}.");
+        _errors.Add($"[{line}:{pos}] {message}.");
         Errors = _errors;
     }
 

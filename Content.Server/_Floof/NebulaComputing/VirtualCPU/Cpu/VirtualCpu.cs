@@ -162,7 +162,11 @@ public sealed class VirtualCPU(
             case IS.Pop:
             {
                 var dstLoc = icell.GetArgumentLocation(0);
-                WriteMemory(dstLoc, ReadNext(), Pop());
+                // Pop to immediate is a no-op
+                var arg = ReadNext();
+                var value = Pop();
+                if (dstLoc != CpuInstructionCell.DataLocation.Immediate)
+                    WriteMemory(dstLoc, arg, value);
                 return 1;
             }
 
@@ -590,7 +594,8 @@ public sealed class VirtualCPU(
     {
         switch (location) {
             case CpuInstructionCell.DataLocation.Immediate:
-                return; // Cannot write to an immediate, assume the code wants to avoid writing
+                // Cannot write to an immediate
+                throw new CpuExecutionException(CpuErrorCode.IllegalDataLocation);
 
             case CpuInstructionCell.DataLocation.Register:
             {
@@ -617,7 +622,7 @@ public sealed class VirtualCPU(
             }
 
             default:
-                throw new CpuExecutionException(CpuErrorCode.IllegalInstruction); // Should never happen
+                throw new CpuExecutionException(CpuErrorCode.IllegalDataLocation); // Should never happen
         }
     }
 }
