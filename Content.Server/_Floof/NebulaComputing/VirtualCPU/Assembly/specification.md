@@ -187,6 +187,13 @@ Arrays are created using the following syntax:
 
 The label of an array points to its first element.
 
+A numeric initializer may be followed by `[N]` to repeat it `N` times in total:
+- `int zeros 0[1000]` - 1000 cells, all zero
+- `float ones 1.0[64]` - 64 cells of 1.0
+- `int mixed 0[16], 1, 2` - 16 zeroes, then a 1, then a 2
+
+`N` must be a positive integer. Repeat syntax is not supported on string initializers.
+
 # Program example
 ```asm
 // Start at the "code" section, skipping "data"

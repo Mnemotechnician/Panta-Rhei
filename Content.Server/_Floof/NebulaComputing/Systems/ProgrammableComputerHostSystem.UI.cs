@@ -1,9 +1,14 @@
 using Content.Server._Floof.NebulaComputing.Components;
 using Content.Shared._Floof.NebulaComputing.UI;
 using Content.Shared._Floof.NebulaComputing.UI.Events;
+using Content.Shared._Floof.NebulaComputing.UI.NetMessages;
 using Content.Shared._Floof.NebulaComputing.VirtualCPU;
 using Content.Shared.Popups;
 using Content.Shared.UserInterface;
+using Robust.Server.GameObjects;
+using Robust.Server.Player;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
 
 
 namespace Content.Server._Floof.NebulaComputing.Systems;
@@ -11,6 +16,9 @@ namespace Content.Server._Floof.NebulaComputing.Systems;
 
 public sealed partial class ProgrammableComputerHostSystem
 {
+    [Dependency] private readonly INetManager _netMan = default!;
+    [Dependency] private readonly IPlayerManager _playerMan = default!;
+
     public static TimeSpan UiUpdateInterval = TimeSpan.FromMilliseconds(200);
 
     private void InitializeUI()
@@ -24,6 +32,8 @@ public sealed partial class ProgrammableComputerHostSystem
             subs.Event<PcClearConsoleRequest>(OnClearConsoleRequest);
             subs.Event<PcDebuggerRequest>(OnDebuggerRequest);
         });
+
+        _netMan.RegisterNetMessage<PcConsoleInputMessage>(OnConsoleInput, NetMessageAccept.Server);
     }
 
     private void UpdateUI(float frameTime)
@@ -102,6 +112,24 @@ public sealed partial class ProgrammableComputerHostSystem
     {
         ent.Comp.IoProvider?.ClearConsoleOutput();
         _ui.SetUiState(ent.Owner, ProgrammableComputerUiKey.Key, MakeUiState(ent.Comp));
+    }
+
+    private void OnConsoleInput(PcConsoleInputMessage msg)
+    {
+        if (!_playerMan.TryGetSessionByChannel(msg.MsgChannel, out var session) || session.AttachedEntity is not {} actor)
+            return;
+
+        if (GetEntity(msg.Computer) is not { Valid: true } computer)
+            return;
+
+        if (!TryComp<ProgrammableComputerHostComponent>(computer, out var host))
+            return;
+
+        // Only clients with this computer's UI open may write to its console.
+        if (!_ui.IsUiOpen(computer, host.UiKey, actor))
+            return;
+
+        host.IoProvider?.WriteConsoleInput(msg.KeyCode);
     }
 
     private void OnDebuggerRequest(Entity<ProgrammableComputerHostComponent> ent, ref PcDebuggerRequest args)

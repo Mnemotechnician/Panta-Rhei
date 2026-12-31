@@ -21,6 +21,8 @@ using BS = BinaryOperationType;
 /// </summary>
 public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
 {
+    private const int MaxDataCells = 1_000_000;
+
     private static readonly Dictionary<string, byte> SimpleInstructions = new()
     {
         {"nop",     (byte) IS.Nop},
@@ -395,6 +397,7 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
                 EmitInstruction(IS.Enter, Operands(1));
                 break;
 
+            // TOGO: GENERATE INITIALIZER PREAMBLE!
             case "int":
             case "char":
             case "float":
@@ -405,24 +408,65 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
 
                 // First initializer always exists, rest way or may not
                 // ARRAY SUPPORT HOLY SHIT
-                do {
-                    if (name == "int") {
-                        var init = CpuMemoryCell.FromInt32(Integer() ?? 0);
-                        Write(init.Int32);
-                    } else if (name == "char") {
+                do
+                {
+                    CpuMemoryCell? init = null;
+                    string? str = null;
+                    if (name == "char" || name == "int") {
+                        // Both are essentially the same.
                         // This one supports both strings and single characters
-                        if (AnyString() is { } str) {
-                            foreach (var c in str)
-                                Write(c);
-                        } else if (Integer() is {} c) {
-                            Write(c);
-                        } else {
+                        if (AnyString() is { } s)
+                            str = s;
+                        else if (Integer() is { } c)
+                            init = CpuMemoryCell.FromInt32(c);
+                        else {
                             Error("Expected a string or integer initializer");
-                            str = "???";
+                            SkipUntilTerminator();
+                            continue;
                         }
                     } else {
-                        var init = CpuMemoryCell.FromSingle(Float() ?? 0f);
-                        Write(init.Int32);
+                        init = CpuMemoryCell.FromSingle(Float() ?? 0f);
+                    }
+
+                    // [N] at the end repeats the initializer N times in total
+                    var repeatTimes = 1;
+                    if (Match("["))
+                    {
+                        if (str is not null)
+                        {
+                            // This is simply because i'm lazy. Fix this when making a lexer.
+                            Error("Cannot use repeat syntax (square brackets) on a string initializer");
+                            SkipToClosingBracket();
+                            continue;
+                        }
+
+                        if (Integer() is not { } count || count < 1)
+                        {
+                            Error("Repeat count must be a positive integer");
+                            SkipToClosingBracket();
+                            continue;
+                        }
+
+                        repeatTimes = count;
+                        if (!MatchOrError("]")) {
+                            SkipUntilTerminator();
+                            continue;
+                        }
+                    }
+
+                    var cellsToWrite = (long) (str?.Length ?? 1) * repeatTimes;
+                    if (_output.Count + cellsToWrite > MaxDataCells) {
+                        Error($"Data definition exceeds the maximum of {MaxDataCells} cells");
+                        SkipUntilTerminator();
+                        continue;
+                    }
+
+                    if (str is not null) {
+                        foreach (var c in str)
+                            Write(c);
+                    } else {
+                        for (var i = 0; i < repeatTimes; i++)
+                            Write(init!.Value.Int32);
                     }
                 } while (Match(","));
 
@@ -794,6 +838,16 @@ public sealed partial class VirtualCpuAssemblyCompiler : CompilerBase
     private void SkipUntilTerminator()
     {
         while (Peek() is not ';' and not '\0')
+            _pos++;
+    }
+
+    /// <summary>Skips to and past the next closing bracket, or stops at a statement terminator.</summary>
+    private void SkipToClosingBracket()
+    {
+        while (Peek() is not ']' and not ';' and not '\0')
+            _pos++;
+
+        if (Peek() == ']')
             _pos++;
     }
 

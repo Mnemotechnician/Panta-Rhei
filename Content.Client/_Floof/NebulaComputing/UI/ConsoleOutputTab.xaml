@@ -24,5 +24,10 @@
                 <Label Name="Output"/>
             </PanelContainer>
         </ScrollContainer>
+
+        <BoxContainer Orientation="Horizontal" HorizontalExpand="True" SeparationOverride="8">
+            <CheckBox Name="InterceptInputToggle" Text="{Loc 'programmable-computer-label-intercept-input'}" ToolTip="{Loc 'programmable-computer-label-intercept-input-details'}"/>
+            <Label Name="InterceptInputWarning" Text="{Loc 'programmable-computer-label-intercept-input-warning'}" Visible="False"/>
+        </BoxContainer>
     </BoxContainer>
 </controls:ConsoleOutputTab>

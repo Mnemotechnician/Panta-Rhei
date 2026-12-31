@@ -1,6 +1,8 @@
 using Content.Shared._Floof.NebulaComputing.UI;
 using Content.Shared._Floof.NebulaComputing.UI.Events;
+using Content.Shared._Floof.NebulaComputing.UI.NetMessages;
 using Robust.Client.UserInterface;
+using Robust.Shared.Network;
 
 
 namespace Content.Client._Floof.NebulaComputing.UI;
@@ -8,9 +10,14 @@ namespace Content.Client._Floof.NebulaComputing.UI;
 
 public sealed class ProgrammableComputerBui : BoundUserInterface
 {
+    [Dependency] private readonly INetManager _netMan = default!;
+
     [ViewVariables] public ProgrammableComputerWindow? Window;
 
-    public ProgrammableComputerBui(EntityUid owner, Enum uiKey) : base(owner, uiKey) { }
+    public ProgrammableComputerBui(EntityUid owner, Enum uiKey) : base(owner, uiKey)
+    {
+        IoCManager.InjectDependencies(this);
+    }
 
     protected override void Open()
     {
@@ -22,6 +29,7 @@ public sealed class ProgrammableComputerBui : BoundUserInterface
             Window.OnAction += OnAction;
             Window.OnClearConsoleRequested += OnClearConsole;
             Window.OnDebuggerDumpRequested += OnDebuggerDump;
+            Window.OnRawKeyInput += OnRawKeyInput;
         }
 
         Window.Open();
@@ -43,6 +51,11 @@ public sealed class ProgrammableComputerBui : BoundUserInterface
     private void OnAction(PcActionRequest.Action action) => SendMessage(new PcActionRequest { Act = action });
 
     private void OnClearConsole() => SendMessage(new PcClearConsoleRequest());
+
+    private void OnRawKeyInput(RawKeyStroke stroke)
+    {
+        _netMan.ClientSendMessage(new PcConsoleInputMessage(EntMan.GetNetEntity(Owner), stroke));
+    }
 
     private void OnDebuggerDump(uint address, uint size) =>
         SendMessage(new PcDebuggerRequest { Address = address, Size = size });

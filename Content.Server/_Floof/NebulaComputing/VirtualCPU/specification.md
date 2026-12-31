@@ -53,6 +53,7 @@ In ECS mode (in-game), the in/out instructions do different things depending on 
 
 - Port 0 typically corresponds to the terminal console.
 - Port 1 typically corresponds to the storage drive interface (TOOD)
+- Port 8 corresponds to the random number generator: reading returns the next random non-negative 32-bit integer, writing reseeds the generator with the written value.
 - Port 9 corresponds to the clock: reading returns the time in milliseconds since startup, writing sets the start time to the current time minus the written value.
 - Ports 11..14 correspond to the 1..4 device links (pins you can connect to other devices via a multitool). Be careful, reading from those may block!
 - Ports 21..24 return whether the respective 1..4 device links have any ready inputs.

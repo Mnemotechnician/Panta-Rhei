@@ -3,6 +3,7 @@ using Content.Server._Floof.NebulaComputing.VirtualCPU;
 using Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 using Content.Shared._Floof.NebulaComputing.UI;
 using Content.Shared._Floof.NebulaComputing.Util;
+using Robust.Shared.Random;
 using Robust.Shared.Timing;
 
 
@@ -12,11 +13,13 @@ namespace Content.Server._Floof.NebulaComputing.Systems;
 ///     Provides a bridge between a virutal CPU I/O and the entity-component system.
 ///     Instances of this class must not be shared.
 /// </summary>
+/// <remarks>Callers might want to call SetSeed after creating an instance in case a random-based program is running.</remarks>
 [Serializable]
 public sealed class VirtualCpuEcsIoProvider(
     Entity<ProgrammableComputerHostComponent> ent,
     ProgrammableComputerHostSystem system,
-    IGameTiming timing
+    IGameTiming timing,
+    IRobustRandom random
 ) : VirtualCPUIOProvider
 {
     /// <summary>How many inputs a port can queue up before they start overwriting each other.</summary>
@@ -39,7 +42,17 @@ public sealed class VirtualCpuEcsIoProvider(
     [ViewVariables]
     public TimeSpan StartTime { get; private set; } = timing.CurTime;
 
-    // The below methods may be called from different threads. I should be concerned about thread safety.
+    /// <summary>
+    ///     Source of randomness.
+    /// </summary>
+    [ViewVariables]
+    public RobustRandom RandomDevice { get; private set; } = new();
+
+
+    public void SetRandomDeviceSeed(int seed) => RandomDevice.SetSeed(seed);
+
+
+    // The below methods may be called from different threads. We should be concerned about thread safety.
     public override bool TryWrite(int port, CpuMemoryCell message)
     {
         switch (port)
@@ -52,6 +65,10 @@ public sealed class VirtualCpuEcsIoProvider(
             case DiskPort:
                 // Disk IO is currently not implemented.
                 return false;
+
+            case RandomPort:
+                SetRandomDeviceSeed(message.Int32);
+                return true;
 
             case ClockPort:
                 // Writing to the clock port changes StartTime so to be the number of milliseconds away from the real CurTime
@@ -98,6 +115,10 @@ public sealed class VirtualCpuEcsIoProvider(
             case DiskPort:
                 // Disk IO is currently not implemented.
                 return (false, CpuMemoryCell.Zero);
+
+            case RandomPort:
+                var rng = RandomDevice.Next();
+                return (true, CpuMemoryCell.FromInt32(rng));
 
             case ClockPort:
                 // Clock simply returns the time since startup in milliseconds.
@@ -173,6 +194,29 @@ public sealed class VirtualCpuEcsIoProvider(
             _consoleOutput.ClearFast();
     }
 
+    public void ClearConsoleInput()
+    {
+        lock (_consoleInputKeyCodes)
+            _consoleInputKeyCodes.ClearFast();
+    }
+
+    public void ClearAll()
+    {
+        ClearConsoleOutput();
+        ClearConsoleInput();
+        lock (_outputPortQueues)
+        {
+            foreach (var (_, q) in _outputPortQueues)
+                q.ClearFast();
+        }
+
+        lock (_inputPortQueues)
+        {
+            foreach (var (_, q) in _inputPortQueues)
+                q.ClearFast();
+        }
+    }
+
     [Access(typeof(ProgrammableComputerHostSystem), Other = AccessPermissions.None)]
     public Dictionary<int, int[]> GetAndClearPortOutputs()
     {
@@ -192,21 +236,28 @@ public sealed class VirtualCpuEcsIoProvider(
     /// <summary>
     ///     Write a key code to the input queue for the computer to read.
     /// </summary>
-    public void WriteConsoleInput(int keyCode)
+    public void WriteConsoleInput(RawKeyStroke keyCode)
     {
         lock (_consoleInputKeyCodes)
-            _consoleInputKeyCodes.Enqueue(keyCode);
+            _consoleInputKeyCodes.Enqueue(keyCode.EffectiveScanCode);
     }
 
 
     /// <summary>
-    ///     Write a string to the input queue for the computer to read.
+    ///     Write a string to the input queue for the computer to read. Assumes input is ASCII, as unicode input is not currently supported.
     /// </summary>
     public void WriteConsoleInput(string text)
     {
         lock (_consoleInputKeyCodes)
+        {
             foreach (var c in text)
+            {
+                if (!char.IsAscii(c))
+                    continue;
+
                 _consoleInputKeyCodes.Enqueue(c);
+            }
+        }
     }
 
     /// <summary>
@@ -226,10 +277,10 @@ public sealed class VirtualCpuEcsIoProvider(
     /// <summary>
     ///     Try to get a queue for a specific port. Note: this uses "raw" port numbers, which does not include console/disk ports (everything below FirstPinPort).
     /// </summary>
-    private IntCircularQueue GetPortQueueOrDefault(Dictionary<int, IntCircularQueue> queues, int index)
+    private IntCircularQueue GetPortQueueOrDefault(Dictionary<int, IntCircularQueue> queues, int index, int fallbackSize = PortQueueSize)
     {
         if (!queues.TryGetValue(index, out var queue))
-            queues[index] = queue = new(PortQueueSize);
+            queues[index] = queue = new(fallbackSize);
 
         return queue;
     }

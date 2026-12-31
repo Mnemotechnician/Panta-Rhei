@@ -4,7 +4,7 @@ namespace Content.Server._Floof.NebulaComputing.VirtualCPU.Cpu;
 public enum InstructionSet : byte
 {
     // Instructions
-    Invalid = 0x00,
+    Halt   = 0x00,
     Mov    = 0x01,
     Push   = 0x02,
     Pop    = 0x03,
@@ -28,13 +28,13 @@ public enum InstructionSet : byte
     Enter  = 0x0D,
     Leave  = 0x0E,
 
-    Halt   = 0xF,
     /// Skips the remainder of the CPU's current computational turn.
-    Yield  = 0x10,
+    Yield  = 0x0F,
+    Nop = 0x10,
 
-    MaxOpcode = Yield,
+    MaxOpcode = Nop,
+    Invalid = 0xff,
     /// No-op
-    Nop = 0xff,
     /// Inserted at the boundary of a section to avoid spillover.
     SectionBoundary = 0xfe
 }

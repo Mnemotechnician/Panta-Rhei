@@ -9,6 +9,7 @@ using Content.Shared.Popups;
 using Content.Shared.Power;
 using Robust.Server.GameObjects;
 using Robust.Shared.Containers;
+using Robust.Shared.Random;
 using Robust.Shared.Utility;
 
 
@@ -21,6 +22,7 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
     [Dependency] private readonly SharedUserInterfaceSystem _ui = default!;
     [Dependency] private readonly SharedPopupSystem _popup = default!;
     [Dependency] private readonly SharedContainerSystem _container = default!;
+    [Dependency] private readonly IRobustRandom _random = default!;
 
     private readonly VirtualCpuExecutorThread _executorThread = new();
 
@@ -171,7 +173,12 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
             ent.Comp.ProgramSize = 0;
         }
 
-        ent.Comp.IoProvider ??= new VirtualCpuEcsIoProvider(ent, this, _timing);
+        if (ent.Comp.IoProvider == null)
+        {
+            ent.Comp.IoProvider = new(ent, this, _timing, _random);
+            ent.Comp.IoProvider.SetRandomDeviceSeed(_random.Next());
+        }
+
 
         if (executor is null || resetNonPersistent)
         {
@@ -179,9 +186,7 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
                 _executorThread.RemoveProcessedCpu(oldExecutor);
 
             firstRun = true;
-            executor = new(
-                new VirtualCpuEcsDataProvider(ent.Comp),
-                ent.Comp.IoProvider);
+            executor = new(new VirtualCpuEcsDataProvider(ent.Comp), ent.Comp.IoProvider);
             var stackSize = Math.Min(ent.Comp.Cpu.Value.Comp.StackSize, ent.Comp.Memory.Value.Comp.Capacity);
             executor.StackSize = (uint) stackSize;
             executor.StackBeginAddr = (uint) (ent.Comp.Memory.Value.Comp.Capacity - stackSize);
@@ -221,7 +226,7 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
             return false;
         }
 
-        if (ent.Comp.Cpu?.Comp is not { } cpu || cpu.Executor is not { } executor)
+        if (ent.Comp.Cpu?.Comp is not { } cpuComp || cpuComp.Executor is not { } executor)
         {
             error = "the computer has no CPU";
             return false;
@@ -235,13 +240,10 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
 
         MemCopy(memory, 0, code, 0);
 
-        executor.Halted = true;
-        _executorThread.RemoveProcessedCpu(executor);
-        executor.Reset(entryPoint);
-        executor.Halted = true;
-        cpu.EntryPoint = entryPoint;
+        cpuComp.EntryPoint = entryPoint;
         ent.Comp.ProgramLoaded = true;
         ent.Comp.ProgramSize = code.Length;
+        ResetExecutor(ent, executor);
 
         error = null;
         return true;
@@ -252,14 +254,23 @@ public sealed partial class ProgrammableComputerHostSystem : EntitySystem
     /// </summary>
     public bool TryStartProgram(Entity<ProgrammableComputerHostComponent> ent)
     {
-        if (ent.Comp.Cpu?.Comp is not { } cpu || cpu.Executor is not { } executor)
+        if (ent.Comp.Cpu?.Comp is not { } cpuComp || cpuComp.Executor is not { } executor)
             return false;
 
         if (executor.Halted)
-            executor.Reset(cpu.EntryPoint);
+            executor.Reset(cpuComp.EntryPoint);
 
         _executorThread.AddProcessedCpu(executor);
         return true;
+    }
+
+    private void ResetExecutor(Entity<ProgrammableComputerHostComponent> ent, VirtualCPU.Cpu.VirtualCPU executor)
+    {
+        _executorThread.RemoveProcessedCpu(executor);
+        executor.Halted = true; // Reset will be called on startup, no need to do it here
+
+        // Clear I/O so queued things from the previous session don't linger
+        ent.Comp.IoProvider?.ClearAll();
     }
 
     private static void MemCopy(CpuMemoryCell[] dst, int dstOffset, int[] src, int srcOffset)

@@ -41,13 +41,12 @@
   - type: Sprite
     state: ram-basic
   - type: Memory
-    capacity: 10000 # In bytes.
+    capacity: 10000 # 40 kb.
     kind: RandomAccess
   - type: Tag
     tags: [ComputerRAM]
 
 # Storage
-# TODO unused
 - type: entity
   id: ComputerHardDiskBasic
   parent: ComputerComponentBase
@@ -57,7 +56,7 @@
   - type: Sprite
     state: hard-drive-basic
   - type: Memory
-    capacity: 100000 # In bytes.
+    capacity: 100000 # 400 kb.
     kind: Persistent
   - type: Tag
     tags: [ComputerStorage]

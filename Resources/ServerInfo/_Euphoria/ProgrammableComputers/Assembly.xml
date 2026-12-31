@@ -93,6 +93,22 @@
   |int numbers 1, 2, 3, 4, 5;
   </CodeBlock>
 
+  A single initializer may be followed by [b]\[N][/b] to repeat it N times in total, so large arrays do not need to be written out by hand. Repeat syntax only works with numeric initializers (int, char, float), not with strings, and N must be at least 1.
+
+  <CodeBlock>
+  |// A 1000-cell array of zeros
+
+  |int field 0\[1000];
+
+  |// Ten copies of 3
+
+  |int sizes 3\[10];
+
+  |// 64 zeroes, then singular one and two
+
+  |int mixed 0\[64], 1, 2;
+  </CodeBlock>
+
   Data can live in its own section or inside another section, but placing data inside a code section is dangerous: if the CPU ever runs into it, it will try to execute the data as instructions. Put data in a separate section and start execution in a code section.
 
   Strings in single or double quotes are expanded into one memory cell per character; a terminating zero is not added automatically, so add 0 yourself if you need a delimiter.

@@ -17,6 +17,7 @@ public sealed partial class ProgrammableComputerWindow : FancyWindow
     public event Action<PcActionRequest.Action>? OnAction;
     public event Action? OnClearConsoleRequested;
     public event Action<uint, uint>? OnDebuggerDumpRequested;
+    public event Action<RawKeyStroke>? OnRawKeyInput;
 
     private readonly IEntityManager _entityManager;
     private readonly SpriteSystem _spriteSystem;
@@ -42,6 +43,7 @@ public sealed partial class ProgrammableComputerWindow : FancyWindow
         RestartButton.OnPressed += _ => OnAction?.Invoke(PcActionRequest.Action.Restart);
 
         Console.OnClearRequested += () => OnClearConsoleRequested?.Invoke();
+        Console.OnRawKeyInput += stroke => OnRawKeyInput?.Invoke(stroke);
         Debugger.OnDumpRequested += (address, size) => OnDebuggerDumpRequested?.Invoke(address, size);
 
         HelpGuidebookIds = new() { "ProgrammableComputers" };

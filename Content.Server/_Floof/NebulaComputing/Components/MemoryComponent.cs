@@ -14,7 +14,7 @@ namespace Content.Server._Floof.NebulaComputing.Components;
 public sealed partial class MemoryComponent : Component
 {
     /// <summary>
-    ///     Storage capacity, in bytes.
+    ///     Storage capacity, in cells (32-bit units).
     /// </summary>
     [DataField(required: true)]
     public int Capacity;

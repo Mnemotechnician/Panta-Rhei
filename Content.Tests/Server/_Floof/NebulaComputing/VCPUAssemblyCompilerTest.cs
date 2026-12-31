@@ -133,6 +133,82 @@ public sealed class VirtualCpuAssemblyCompilerTest
     }
 
     [Test]
+    public void TestArrayRepeatSyntax()
+    {
+        var asm = """
+            .start code;
+            .section data {
+                int zeros 0[1000];
+                float ones 1.0[4];
+                int mixed 0[3], 7;
+            }
+            .section code {
+                halt;
+            }
+            """;
+
+        var (code, entryPoint) = Assemble(asm);
+
+        // Data section: boundary, then 1000 zeros, 4 floats, 3 zeros and 7.
+        Assert.That(code[0], Is.EqualTo((int) InstructionSet.SectionBoundary));
+        for (var i = 1; i <= 1000; i++)
+            Assert.That(code[i], Is.EqualTo(0));
+
+        var one = CpuMemoryCell.FromSingle(1.0f).Int32;
+        for (var i = 1001; i <= 1004; i++)
+            Assert.That(code[i], Is.EqualTo(one));
+
+        Assert.That(code[1005], Is.EqualTo(0));
+        Assert.That(code[1006], Is.EqualTo(0));
+        Assert.That(code[1007], Is.EqualTo(0));
+        Assert.That(code[1008], Is.EqualTo(7));
+        Assert.That(code[1009], Is.EqualTo((int) InstructionSet.SectionBoundary));
+        Assert.That(code[(int) entryPoint - 1], Is.EqualTo((int) InstructionSet.SectionBoundary));
+    }
+
+    [Test]
+    public void TestArrayRepeatInvalidCountFails()
+    {
+        var asm = """
+            .start code;
+            .section data {
+                int zeros 0[0];
+            }
+            .section code {
+                halt;
+            }
+            """;
+
+        var compiler = new VirtualCpuAssemblyCompiler();
+        var result = compiler.Compile(asm, CancellationToken.None);
+
+        Assert.That(result.Success, Is.False);
+        Assert.That(compiler.Errored, Is.True);
+        Assert.That(compiler.Errors, Has.Some.Contains("Repeat count must be a positive integer"));
+    }
+
+    [Test]
+    public void TestArrayRepeatOnStringFails()
+    {
+        var asm = """
+            .start code;
+            .section data {
+                char word "ab"[3];
+            }
+            .section code {
+                halt;
+            }
+            """;
+
+        var compiler = new VirtualCpuAssemblyCompiler();
+        var result = compiler.Compile(asm, CancellationToken.None);
+
+        Assert.That(result.Success, Is.False);
+        Assert.That(compiler.Errored, Is.True);
+        Assert.That(compiler.Errors, Has.Some.Contains("Cannot use repeat syntax"));
+    }
+
+    [Test]
     public void TestConditionalJumpMnemonics()
     {
         var asm = """

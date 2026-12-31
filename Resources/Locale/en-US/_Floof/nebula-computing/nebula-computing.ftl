@@ -7,6 +7,12 @@ programmable-computer-button-restart = Restart
 programmable-computer-button-clear-console = Clear console
 programmable-computer-button-guidebook = Open guidebook
 programmable-computer-label-output = Output:
+programmable-computer-label-intercept-input = Intercept input (hover for info)
+programmable-computer-label-intercept-input-details =
+    If checked, almost all keypresses from your client will be relayed to the window instead, allowing you to interact with the running program (if it accepts input).
+    You will not be able to use any keybinds or move while this is active and the window is focused.
+    You can press Ctrl+ESC to forcibly exit this mode.
+programmable-computer-label-intercept-input-warning = Active. Press ctrl+esc to cancel.
 
 # Info tab
 programmable-computer-info-header-hardware = Hardware

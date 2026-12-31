@@ -54,5 +54,8 @@ public sealed partial class ProgrammableComputerHostComponent : Component
     [DataField]
     public TimeSpan NextBuiUpdate = TimeSpan.Zero;
 
+    [DataField]
+    public Enum UiKey = ProgrammableComputerUiKey.Key;
+
     #endregion
 }

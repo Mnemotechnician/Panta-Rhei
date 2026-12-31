@@ -103,7 +103,7 @@ public sealed class VirtualCPU(
             catch (CpuExecutionException e)
             {
                 Halted = true;
-                ErrorHandler?.Invoke(e.ErrorCode, previousPC);
+                ErrorHandler?.Invoke(e.ErrorCode, ProgramCounter);
 
                 // The error handler can in theory reset the halted state and continue execution
                 if (Halted)
@@ -670,6 +670,7 @@ public abstract class VirtualCPUIOProvider
 {
     public const int ConsolePort = 0,
                      DiskPort = 1,
+                     RandomPort = 8,
                      ClockPort = 9,
                      Reserved = 10,
                      FirstPinPort = Reserved + 1,

@@ -78,6 +78,7 @@
 
   - [bold]Port 0[/bold] - the computer's console. out prints the value as a character code; in reads a key code from the terminal input queue.
   - [bold]Port 1[/bold] - the storage drive. Reserved but currently not implemented; reads and writes fail.
+  - [bold]Port 8[/bold] - the random number generator. Reads return the next random non-negative 32-bit integer. Writing to this port changes the generator's seed.
   - [bold]Port 9[/bold] - the system clock. It counts the number of milliseconds since the computer was first set up, in real time. Writing to this port sets that number of milliseconds.
   - [bold]Ports 11 to 14[/bold] - device links 1 to 4. Writing queues a number to that link, and reading dequeues a number sent to the computer through that link. Reading from an empty link or writing to a full link makes the CPU wait.
   - [bold]Ports 21 to 24[/bold] - link status ports. Reading returns 1 if the respective link has incoming data waiting, otherwise 0. Use these to check before reading a link so your CPU does not block.

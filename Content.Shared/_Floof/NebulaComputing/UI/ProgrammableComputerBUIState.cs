@@ -8,7 +8,8 @@ namespace Content.Shared._Floof.NebulaComputing.UI;
 [Serializable, NetSerializable]
 public sealed class ProgrammableComputerBuiState : BoundUserInterfaceState
 {
-    public const int MaxOutputChars = 60 * 40, MaxInputKeyCodes = 100;
+    /// <summary>The output limit is intentionally higher than the terminal size, so that the computer can reliably use backspaces and escape sequences without cutting off earlier output.</summary>
+    public const int MaxOutputChars = 3 * 80 * 40, MaxInputKeyCodes = 100;
 
     public bool IsRunning;
     public CircularQueue<char> ConsoleOutput;
